@@ -50,7 +50,7 @@ RUN git clone https://github.com/universal-ctags/ctags.git /tmp/ctags && \
 RUN echo "PS1='\[\033[01;32m\]\u@\h \[\033[01;34m\]\w\[\033[01;33m\]\$(__git_ps1 \" (%s)\")\[\033[00m\] \$ '" >> /home/rvx/.bashrc
 
 # 8. Install RISC-V Spike Simulator
-RUN git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/riscv-isa-sim && \
+RUN git clone --recurse-submodules https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/riscv-isa-sim && \
   cd /tmp/riscv-isa-sim && mkdir build && cd build && \
   ../configure --prefix=/usr/local && \
   make -j$(nproc) && make install && \
