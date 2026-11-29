@@ -37,7 +37,7 @@ RUN curl -fsSL https://github.com/chipsalliance/verible/releases/download/v0.0-4
 # 5. Install the RISC-V GNU Toolchain
 RUN git clone https://github.com/riscv/riscv-gnu-toolchain /tmp/riscv-gnu-toolchain && \
   cd /tmp/riscv-gnu-toolchain && \
-  ./configure --with-arch=rv32izicsr --with-abi=ilp32 --prefix=/usr/local && \
+  ./configure --with-arch=rv32i --with-abi=ilp32 --prefix=/usr/local && \
   make -j$(nproc) && make install && \
   rm -rf /tmp/riscv-gnu-toolchain
 
@@ -70,17 +70,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends liblz4-dev && \
 USER rvx
 WORKDIR /home/rvx
 
-# 11. Create a default Python virtual environment with docs tooling
+# 11. Create a default Python virtual environment with Zensical
 RUN python3 -m venv /home/rvx/.venv && \
   /home/rvx/.venv/bin/pip install --no-cache-dir --upgrade pip && \
-  /home/rvx/.venv/bin/pip install --no-cache-dir mkdocs mkdocs-material
+  /home/rvx/.venv/bin/pip install --no-cache-dir zensical
 
 ENV PATH="/home/rvx/.venv/bin:/home/rvx/.local/bin:${PATH}"
 
-# 12. Add bash aliases and docs environment settings
+# 12. Add bash aliases
 RUN echo "alias ll='ls -la'" >> /home/rvx/.bash_aliases && \
   echo "alias ..='cd ..'" >> /home/rvx/.bash_aliases && \
-  echo "alias e='exit 0'" >> /home/rvx/.bash_aliases && \
-  echo 'export NO_MKDOCS_2_WARNING=1' >> /home/rvx/.bashrc
+  echo "alias e='exit 0'" >> /home/rvx/.bash_aliases
 
 CMD ["bash"]
