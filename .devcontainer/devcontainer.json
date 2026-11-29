@@ -53,8 +53,7 @@
         "ms-dotnettools.vscode-dotnet-runtime",
         "ms-azuretools.vscode-docker",
         "mshr-h.veriloghdl",
-        "zhwu95.riscv",
-        "lramseyer.vaporview"
+        "zhwu95.riscv"
       ]
     }
   },
