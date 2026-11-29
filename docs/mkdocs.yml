@@ -25,13 +25,10 @@ markdown_extensions:
     - pymdownx.tasklist:
         custom_checkbox: true
     - pymdownx.emoji:
-        emoji_index: !!python/name:material.extensions.emoji.twemoji
-        emoji_generator: !!python/name:material.extensions.emoji.to_svg
-        options:
-          custom_icons:
-            - overrides/.icons
+        emoji_index: !!python/name:pymdownx.emoji.twemoji
+        emoji_generator: !!python/name:pymdownx.emoji.to_svg
 theme:
-    name: material
+    variant: classic
     logo: images/rvx_logo.png
     favicon: images/rvx_favicon.png
     highlightjs: true
@@ -54,7 +51,6 @@ extra_css: [extra.css]
 plugins:
     - search
 docs_dir: source/
-remote_branch: docs
 copyright: Copyright (c) 2020-2026 RVX Project Contributors
 nav:
     - Homepage: 'index.md'
