@@ -1,11 +1,8 @@
----
-hide: navigation
----
+#
 
-<h1 id="hidden-homepage-title">RVX Documentation</h1>
-
-<p align="center"><img src="images/rvx_logo.png" width="100"/></p>
+<p align="center"><img src="images/rvx_logo.png" width="150"/></p>
 <p align="center"><strong>Open-Source RISC-V Microcontroller IP</strong></p>
+</br>
 <p align="center"><a href="https://github.com/rafaelcalcada/rvx/actions/workflows/tests.yml"><img src="https://github.com/rafaelcalcada/rvx/actions/workflows/tests.yml/badge.svg"></a></p>
 
 ### What Is RVX?
