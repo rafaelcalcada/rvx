@@ -318,7 +318,7 @@ module rvx_core #(
   );
 
   always @(posedge clock) begin : pipeline_s1_to_s2_registers
-    if (!reset_n | flush_pipeline_s1) begin
+    if (!reset_n | (clock_enable & flush_pipeline_s1)) begin
       alu_2nd_operand_sel_s2        <= 1'b0;
       alu_operation_code_s2         <= 4'b0000;
       csr_address_s2                <= 12'h000;
@@ -404,7 +404,7 @@ module rvx_core #(
     if (ENABLE_ZMMUL) begin : gen_rvx_core_mdu
       reg [2:0] funct3_s2;
       always @(posedge clock) begin : funct3_s2_register
-        if (!reset_n | flush_pipeline_s1) begin
+        if (!reset_n | (clock_enable & flush_pipeline_s1)) begin
           funct3_s2 <= 3'b000;
         end
         else if (clock_enable) begin

@@ -106,6 +106,30 @@ module rvx_core_decoder #(
   // ---------------------------------------------------------------------------
 
   wire csr_type = system_type & funct3 != 3'b000 & funct3 != 3'b100;
+  wire csr_write = csr_type & (funct3[1:0] == `RVX_CSR_OPERATION_RW | rs1_address != 5'b0);
+  reg csr_implemented_s1;
+
+  always @* begin
+    case (instruction_s1[31:20])
+      `RISCV_CSR_MVENDORID_ADDR, `RISCV_CSR_MARCHID_ADDR, `RISCV_CSR_MIMPID_ADDR,
+      `RISCV_CSR_MHARTID_ADDR, `RISCV_CSR_MCONFIGPTR_ADDR,
+      `RISCV_CSR_UCYCLE_ADDR, `RISCV_CSR_UCYCLEH_ADDR, `RISCV_CSR_UTIME_ADDR,
+      `RISCV_CSR_UTIMEH_ADDR, `RISCV_CSR_UINSTRET_ADDR, `RISCV_CSR_UINSTRETH_ADDR,
+      `RISCV_CSR_MSTATUS_ADDR, `RISCV_CSR_MSTATUSH_ADDR, `RISCV_CSR_MISA_ADDR,
+      `RISCV_CSR_MIE_ADDR, `RISCV_CSR_MTVEC_ADDR, `RISCV_CSR_MSCRATCH_ADDR,
+      `RISCV_CSR_MEPC_ADDR, `RISCV_CSR_MCAUSE_ADDR, `RISCV_CSR_MTVAL_ADDR,
+      `RISCV_CSR_MIP_ADDR, `RISCV_CSR_MCYCLE_ADDR, `RISCV_CSR_MCYCLEH_ADDR,
+      `RISCV_CSR_MINSTRET_ADDR, `RISCV_CSR_MINSTRETH_ADDR, `RVX_CSR_CLOCK_FREQUENCY_ADDR:
+        csr_implemented_s1 = 1'b1;
+      // Absent machine HPM event and counter registers are accessible but hardwired to zero.
+      default: csr_implemented_s1 = (instruction_s1[31:20] >= 12'h323 && instruction_s1[31:20] <= 12'h33f) ||
+          (instruction_s1[31:20] >= 12'hb03 && instruction_s1[31:20] <= 12'hb1f) ||
+          (instruction_s1[31:20] >= 12'hb83 && instruction_s1[31:20] <= 12'hb9f);
+    endcase
+  end
+
+  wire illegal_csr = csr_type & (~csr_implemented_s1 |
+      (instruction_s1[31:30] == 2'b11 & csr_write));
 
   // System instructions decoding
   // ---------------------------------------------------------------------------
@@ -118,6 +142,9 @@ module rvx_core_decoder #(
 
   assign mret_s1 = system_type & funct3 == `RISCV_FUNCT3_MRET & funct7 == `RISCV_FUNCT7_MRET &
       rs1_address == `RISCV_RS1_MRET & rs2_address == `RISCV_RS2_MRET & rd_address == `RISCV_RD_MRET;
+
+  wire wfi = system_type & funct3 == `RISCV_FUNCT3_WFI & funct7 == `RISCV_FUNCT7_WFI &
+      rs1_address == `RISCV_RS1_WFI & rs2_address == `RISCV_RS2_WFI & rd_address == `RISCV_RD_WFI;
 
   // Misc-mem instructions decoding
   // ---------------------------------------------------------------------------
@@ -134,13 +161,13 @@ module rvx_core_decoder #(
   wire illegal_op =
       op_type & ~(add | sub | slt | sltu | is_and | is_or | is_xor | sll | srl | sra | mul | mulh | mulhsu | mulhu);
   wire illegal_op_imm = op_imm_type & ~(addi | slti | sltiu | andi | ori | xori | slli | srli | srai);
-  wire illegal_system = system_type & ~(csr_type | ecall_s1 | ebreak_s1 | mret_s1);
+  wire illegal_system = system_type & ~(csr_type | ecall_s1 | ebreak_s1 | mret_s1 | wfi);
   wire illegal_misc_mem = misc_mem_type & ~fence;
   wire unknown_type = ~(branch_type | jal_type | jalr_type | auipc_type | lui_type | load_type | store_type |
                         system_type | op_type | op_imm_type | misc_mem_type);
 
   assign illegal_instruction_s1 = unknown_type | illegal_store | illegal_load | illegal_jalr | illegal_branch |
-      illegal_op | illegal_op_imm | illegal_system | illegal_misc_mem;
+      illegal_op | illegal_op_imm | illegal_system | illegal_misc_mem | illegal_csr;
 
   // Load and Store instructions decoding
   // ---------------------------------------------------------------------------
@@ -165,7 +192,7 @@ module rvx_core_decoder #(
   assign target_address_sel_s1 = load_type | store_type | jalr_type;
   assign integer_file_write_request_s1 = lui_type | auipc_type | jalr_type | jal_type | op_type | op_imm_type |
       load_type | csr_type;
-  assign csr_write_request_s1 = csr_type;
+  assign csr_write_request_s1 = csr_write;
   assign csr_operation_s1 = funct3;
 
   always @* begin : writeback_mux_sel_decoding

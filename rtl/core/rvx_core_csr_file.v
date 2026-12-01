@@ -46,6 +46,7 @@ module rvx_core_csr_file (
 
 );
 
+  reg         instruction_retired;
   wire [31:0] interrupt_address_offset;
   wire [31:0] csr_data_mask;
 
@@ -235,6 +236,11 @@ module rvx_core_csr_file (
     end
   end
 
+  always @(posedge clock) begin : instruction_retirement
+    if (!reset_n) instruction_retired <= 1'b0;
+    else if (clock_enable) instruction_retired <= (core_state_s1 == `RVX_STATE_OPERATING) & ~take_trap_s1;
+  end
+
   always @(posedge clock) begin : csr_minstret_update
     if (!reset_n) csr_minstret <= 64'b0;
     else if (clock_enable) begin
@@ -245,7 +251,7 @@ module rvx_core_csr_file (
         csr_minstret <= {csr_write_data, csr_minstret[31:0]};
       end
       else begin
-        if (core_state_s1 == `RVX_STATE_OPERATING) csr_minstret <= csr_minstret + 1;
+        if (instruction_retired) csr_minstret <= csr_minstret + 1;
         else csr_minstret <= csr_minstret;
       end
     end
