@@ -11,7 +11,7 @@ all:
 	$(MAKE) -C testbenches/timer
 	$(MAKE) -C testbenches/i2c
 	$(MAKE) -C testbenches/plic
-	$(MAKE) -C compliance
+	$(MAKE) -C isa
 	$(MAKE) -C sdk
 
 clean:
@@ -22,5 +22,5 @@ clean:
 	$(MAKE) -C testbenches/timer clean
 	$(MAKE) -C testbenches/i2c clean
 	$(MAKE) -C testbenches/plic clean
-	$(MAKE) -C compliance clean-all
+	$(MAKE) -C isa clean-all
 	$(MAKE) -C sdk clean-all

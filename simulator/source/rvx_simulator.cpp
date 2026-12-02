@@ -106,8 +106,10 @@ int main(int argc, char *argv[])
   auto read_memory = [&ram](uint32_t memory_address) { return ram[(memory_address - 0x00001000) >> 2]; };
 
   /// @brief Returns true if the running program has finished execution.
-  /// @note A program signals its end by writing 1 to address 0x00000000.
-  auto program_end = [&]() { return (rw_address == 0x00000000 && write_request == 1); };
+  /// @note A program signals its end by writing to the configured tohost address.
+  auto program_end = [&]() {
+    return rw_address == sim_options.tohost_address && write_request == 1;
+  };
 
   // Start the tracer (if enabled)
   // ---------------------------------------------------------------------------
@@ -252,7 +254,7 @@ int main(int argc, char *argv[])
         }
       }
 
-      successful_completion = write_data == 0x00000000;
+      successful_completion = write_data == 0x00000000 || write_data == 0x00000001;
       break;
     }
   }
