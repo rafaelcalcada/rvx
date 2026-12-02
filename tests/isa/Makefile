@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2020-2026 RVX Project Contributors
+
+MAKEFLAGS += --no-print-directory
+
+ACT_DIR ?= $(HOME)/riscv-arch-test
+SIMULATOR_DIR := ../../simulator
+SIMULATOR ?= $(SIMULATOR_DIR)/build/rvx_simulator
+OBJCOPY ?= riscv32-unknown-elf-objcopy
+OUTPUT_DIR ?= test_output
+MAX_CYCLES ?= 500000
+EXTENSIONS ?= I,Zicsr,Zmmul,Sm
+BUNDLE_PATH ?= $(HOME)/.local/share/gem/bundle
+export BUNDLE_PATH
+
+empty :=
+space := $(empty) $(empty)
+comma := ,
+EXTENSION_LIST := $(subst $(comma),$(space),$(strip $(EXTENSIONS)))
+RV32_CONFIG := $(abspath rvx-act-config/rv32i/test_config.yaml)
+
+ACT_WORKDIR ?= work/$(if $(EXTENSION_LIST),$(subst $(space),-,$(EXTENSION_LIST)),all)
+
+ACT_CONFIG := $(RV32_CONFIG)
+ACT_CONFIG_NAME := rvx-rv32i
+
+ACT_ELF_DIR := $(ACT_DIR)/$(ACT_WORKDIR)/$(ACT_CONFIG_NAME)/elfs
+
+.PHONY: all build run check-act4 clean clean-all test-e test-m test-zmmul
+
+all: run
+
+run: build
+	python3 run_tests.py \
+		--simulator "$(SIMULATOR)" \
+		--objcopy "$(OBJCOPY)" \
+		--elf-dir "$(ACT_ELF_DIR)" \
+		--output-dir "$(OUTPUT_DIR)" \
+		--max-cycles "$(MAX_CYCLES)" \
+		--tohost-address 0x200ff0
+
+build: check-act4
+	$(MAKE) -C $(SIMULATOR_DIR) -j$(nproc)
+	$(MAKE) -C $(ACT_DIR) elfs \
+		CONFIG_FILES="$(ACT_CONFIG)" \
+		EXTENSIONS="$(EXTENSIONS)" \
+		WORKDIR=$(ACT_WORKDIR)
+
+check-act4:
+	@test -f "$(ACT_DIR)/Makefile" || { \
+		echo "RISC-V ACT4 source is unavailable: $(ACT_DIR)/Makefile" >&2; \
+		exit 1; \
+	}
+
+test-i:
+	$(MAKE) EXTENSIONS=I run
+
+test-zmmul:
+	$(MAKE) EXTENSIONS=Zmmul run
+
+test-zicsr:
+	$(MAKE) EXTENSIONS=Zicsr run
+	
+test-sm:
+	$(MAKE) EXTENSIONS=Sm run
+
+clean:
+	rm -rf test_output "$(ACT_DIR)/work"
+	@echo "RISC-V ISA test artifacts removed."
+
+clean-all: clean
+	$(MAKE) -C $(SIMULATOR_DIR) clean

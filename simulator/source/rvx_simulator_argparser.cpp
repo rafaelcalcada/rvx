@@ -6,6 +6,8 @@
 #include <array>
 #include <getopt.h>
 #include <iostream>
+#include <limits>
+#include <stdexcept>
 
 const char *rvx_simulator_description =
     "RVX Simulator\n"
@@ -31,6 +33,8 @@ const char *rvx_simulator_description =
     "                            If omitted, no memory dump is created.\n"
     "    --max-cycles <num>      Maximum number of clock cycles to simulate.\n"
     "                            Default is 0 (infinite).\n"
+    "    --tohost-address <addr> Address whose writes signal program completion.\n"
+    "                            Default is 0 (legacy RVX test convention).\n"
     "    -q, --quiet             Suppress all log messages.\n"
     "    -v, --verbose           Enable verbose output.\n"
     "    -h, --help              Show this help message and exit.\n"
@@ -41,13 +45,14 @@ static struct option rvx_simulator_cli_options[] = {
     {"quiet", no_argument, nullptr, 'q'},
     {"verbose", no_argument, nullptr, 'v'},
     {"signature", required_argument, nullptr, RvxSimulatorCliLongOptions::SIGNATURE},
+    {"tohost-address", required_argument, nullptr, RvxSimulatorCliLongOptions::TOHOST_ADDRESS},
     {"trace", required_argument, nullptr, RvxSimulatorCliLongOptions::TRACE},
     {"dump", required_argument, nullptr, RvxSimulatorCliLongOptions::DUMP},
     {"max-cycles", required_argument, nullptr, RvxSimulatorCliLongOptions::MAX_CYCLES},
     {0, 0, 0, 0}};
 
-const std::array<std::string, 9> rvx_simulator_all_options = {"-q",      "--quiet", "-v",           "--verbose",
-                                                              "--trace", "--dump",  "--max-cycles", "--signature"};
+const std::array<std::string, 9> rvx_simulator_all_options = {
+    "-q", "--quiet", "-v", "--verbose", "--trace", "--dump", "--max-cycles", "--signature", "--tohost-address"};
 
 RvxSimulatorArgs::RvxSimulatorArgs(int argc, char *argv[])
 {
@@ -97,6 +102,23 @@ RvxSimulatorArgs::RvxSimulatorArgs(int argc, char *argv[])
     case RvxSimulatorCliLongOptions::SIGNATURE:
       signature_path = optarg;
       break;
+    case RvxSimulatorCliLongOptions::TOHOST_ADDRESS:
+      try
+      {
+        size_t parsed_chars = 0;
+        const std::string address_text(optarg);
+        const unsigned long address = std::stoul(address_text, &parsed_chars, 0);
+        if (parsed_chars != address_text.size() || address > std::numeric_limits<std::uint32_t>::max())
+          throw std::invalid_argument("invalid address");
+        tohost_address = static_cast<std::uint32_t>(address);
+      }
+      catch (const std::exception &)
+      {
+        std::cerr << argv[0] << ": invalid value for --tohost-address: " << optarg << std::endl;
+        std::cerr << "Run '" << argv[0] << " --help' for usage.\n";
+        std::exit(EXIT_FAILURE);
+      }
+      break;
     case RvxSimulatorCliLongOptions::TRACE:
       trace_path = optarg;
       break;
@@ -116,12 +138,9 @@ RvxSimulatorArgs::RvxSimulatorArgs(int argc, char *argv[])
       }
       break;
     default:
-      std::string option_str = argv[optind - 1];
-      static const std::array<std::string, 4> require_arg_options = {"--trace", "--dump", "--max-cycles",
-                                                                     "--signature"};
-      if (std::find(require_arg_options.begin(), require_arg_options.end(), option_str) != require_arg_options.end())
+      if (option == ':')
       {
-        std::cerr << argv[0] << ": option '" << option_str << "' requires an argument.\n";
+        std::cerr << argv[0] << ": option '" << argv[optind - 1] << "' requires an argument.\n";
       }
       else
       {
