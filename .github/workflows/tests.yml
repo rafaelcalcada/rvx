@@ -24,5 +24,7 @@ jobs:
 
       - name: Build and run tests
         working-directory: tests
+        env:
+          HOME: /home/rvx
         run: |
           make
