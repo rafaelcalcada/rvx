@@ -41,6 +41,11 @@ RUN git clone https://github.com/riscv/riscv-gnu-toolchain /tmp/riscv-gnu-toolch
   make -j$(nproc) && make install && \
   rm -rf /tmp/riscv-gnu-toolchain
 
+# ACT4 requires GCC 15 or newer.
+RUN version="$(riscv32-unknown-elf-gcc -dumpversion)" && \
+  major="$(printf '%s\n' "$version" | cut -d. -f1)" && \
+  test "$major" -ge 15
+
 # 6. Install Universal Ctags
 RUN git clone https://github.com/universal-ctags/ctags.git /tmp/ctags && \
   cd /tmp/ctags && ./autogen.sh && ./configure && make -j$(nproc) && make install && \
@@ -49,12 +54,15 @@ RUN git clone https://github.com/universal-ctags/ctags.git /tmp/ctags && \
 # 7. Customize bash prompt
 RUN echo "PS1='\[\033[01;32m\]\u@\h \[\033[01;34m\]\w\[\033[01;33m\]\$(__git_ps1 \" (%s)\")\[\033[00m\] \$ '" >> /home/rvx/.bashrc
 
-# 8. Install RISC-V Spike Simulator
-RUN git clone --recurse-submodules https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/riscv-isa-sim && \
-  cd /tmp/riscv-isa-sim && mkdir build && cd build && \
-  ../configure --prefix=/usr/local && \
-  make -j$(nproc) && make install && \
-  rm -rf /tmp/riscv-isa-sim
+# 8. Install the RISC-V Sail reference model used by ACT4 signature generation
+ARG SAIL_VERSION=0.16
+RUN set -eux; \
+  archive="sail-riscv-$(uname)-$(arch).tar.gz"; \
+  curl -fsSL "https://github.com/riscv/sail-riscv/releases/download/${SAIL_VERSION}/${archive}" \
+  -o /tmp/sail-riscv.tar.gz; \
+  tar -xzf /tmp/sail-riscv.tar.gz --strip-components=1 -C /usr/local; \
+  rm /tmp/sail-riscv.tar.gz; \
+  sail_riscv_sim --version
 
 # 9. Install Tig
 RUN apt-get update && apt-get install -y --no-install-recommends libncursesw5-dev && \
@@ -70,14 +78,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends liblz4-dev && \
 USER rvx
 WORKDIR /home/rvx
 
-# 11. Create a default Python virtual environment with Zensical
+# 11. Clone ACT4 and install its pinned Python and Ruby dependencies
+ENV ACT_DIR="/home/rvx/riscv-arch-test" \
+  BUNDLE_PATH="/home/rvx/.local/share/gem/bundle" \
+  MISE_YES=1
+RUN git clone --depth 1 --branch act4 https://github.com/riscv/riscv-arch-test.git "$ACT_DIR" && \
+  curl -fsSL https://mise.jdx.dev/install.sh | sh && \
+  cd "$ACT_DIR" && mise install && mise deps --skip prek
+
+# 12. Create a default Python virtual environment with Zensical
 RUN python3 -m venv /home/rvx/.venv && \
   /home/rvx/.venv/bin/pip install --no-cache-dir --upgrade pip && \
   /home/rvx/.venv/bin/pip install --no-cache-dir zensical
 
 ENV PATH="/home/rvx/.venv/bin:/home/rvx/.local/bin:${PATH}"
 
-# 12. Add bash aliases
+# 13. Add bash aliases
 RUN echo "alias ll='ls -la'" >> /home/rvx/.bash_aliases && \
   echo "alias ..='cd ..'" >> /home/rvx/.bash_aliases && \
   echo "alias e='exit 0'" >> /home/rvx/.bash_aliases
