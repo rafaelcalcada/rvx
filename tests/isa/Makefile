@@ -65,7 +65,7 @@ test-sm:
 	$(MAKE) EXTENSIONS=Sm run
 
 clean:
-	rm -rf test_output "$(ACT_DIR)/work"
+	rm -rf "$(OUTPUT_DIR)" "$(ACT_DIR)/work"
 	@echo "RISC-V ISA test artifacts removed."
 
 clean-all: clean
