@@ -55,6 +55,12 @@ check-act4:
 test-i:
 	$(MAKE) EXTENSIONS=I run
 
+test-e:
+	python3 rvx-act-config/rv32e/prepare_rv32e_config.py "$(OUTPUT_DIR)/act-rv32e"
+	$(MAKE) EXTENSIONS=I,E,Zmmul \
+		ACT_CONFIG="$(abspath $(OUTPUT_DIR)/act-rv32e/test_config.yaml)" \
+		ACT_CONFIG_NAME=rvx-rv32e run
+
 test-zmmul:
 	$(MAKE) EXTENSIONS=Zmmul run
 
