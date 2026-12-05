@@ -4,7 +4,7 @@ $schema: config_schema.json#
 kind: architecture configuration
 type: fully configured
 name: rvx-rv32i
-description: RVX RV32I/Zicsr profile with optional M and Zmmul test selection
+description: RVX RV32I profile
 implemented_extensions:
   - { name: I, version: "= 2.1" }
   - { name: Zmmul, version: "= 1.0.0" }
