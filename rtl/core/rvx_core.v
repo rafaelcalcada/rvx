@@ -51,6 +51,7 @@ module rvx_core #(
   wire [ 3:0] core_state_s1;
   wire [11:0] csr_address_s1;
   wire [ 2:0] csr_operation_s1;
+  wire [ 2:0] counter_enable_s1;
   wire        csr_write_request_s1;
   wire        ebreak_s1;
   wire        ecall_s1;
@@ -68,6 +69,7 @@ module rvx_core #(
   wire        load_s1;
   wire [ 1:0] load_size_s1;
   wire        load_unsigned_s1;
+  wire        machine_mode_s1;
   wire        misaligned_instruction_address_s1;
   wire        misaligned_load_s1;
   wire        misaligned_store_s1;
@@ -232,6 +234,8 @@ module rvx_core #(
 
       // Inputs
       .instruction_s1(instruction_s1),
+      .machine_mode_s1(machine_mode_s1),
+      .counter_enable_s1(counter_enable_s1),
 
       // Outputs
       .alu_operation_code_s1        (alu_operation_code_s1),
@@ -487,6 +491,8 @@ module rvx_core #(
       .exception_address_s1      (exception_address_s1),
       .global_interrupt_enable_s1(global_interrupt_enable_s1),
       .interrupt_pending_s1      (interrupt_pending_s1),
+      .machine_mode_s1           (machine_mode_s1),
+      .counter_enable_s1         (counter_enable_s1),
       .trap_handler_address_s1   (trap_handler_address_s1)
 
   );
