@@ -8,6 +8,8 @@ module rvx_core_decoder #(
 ) (
 
     input wire [31:0] instruction_s1,
+    input wire        machine_mode_s1,
+    input wire [ 2:0] counter_enable_s1,
 
     output wire [3:0] alu_operation_code_s1,
     output wire       alu_2nd_operand_sel_s1,
@@ -116,7 +118,8 @@ module rvx_core_decoder #(
       `RISCV_CSR_UCYCLE_ADDR, `RISCV_CSR_UCYCLEH_ADDR, `RISCV_CSR_UTIME_ADDR,
       `RISCV_CSR_UTIMEH_ADDR, `RISCV_CSR_UINSTRET_ADDR, `RISCV_CSR_UINSTRETH_ADDR,
       `RISCV_CSR_MSTATUS_ADDR, `RISCV_CSR_MSTATUSH_ADDR, `RISCV_CSR_MISA_ADDR,
-      `RISCV_CSR_MIE_ADDR, `RISCV_CSR_MTVEC_ADDR, `RISCV_CSR_MSCRATCH_ADDR,
+      `RISCV_CSR_MIE_ADDR, `RISCV_CSR_MTVEC_ADDR, `RISCV_CSR_MCOUNTEREN_ADDR,
+      `RISCV_CSR_MENVCFG_ADDR, `RISCV_CSR_MENVCFGH_ADDR, `RISCV_CSR_MSCRATCH_ADDR,
       `RISCV_CSR_MEPC_ADDR, `RISCV_CSR_MCAUSE_ADDR, `RISCV_CSR_MTVAL_ADDR,
       `RISCV_CSR_MIP_ADDR, `RISCV_CSR_MCYCLE_ADDR, `RISCV_CSR_MCYCLEH_ADDR,
       `RISCV_CSR_MINSTRET_ADDR, `RISCV_CSR_MINSTRETH_ADDR, `RVX_CSR_CLOCK_FREQUENCY_ADDR:
@@ -128,8 +131,16 @@ module rvx_core_decoder #(
     endcase
   end
 
+  wire user_counter = instruction_s1[31:20] == `RISCV_CSR_UCYCLE_ADDR ||
+      instruction_s1[31:20] == `RISCV_CSR_UCYCLEH_ADDR ||
+      instruction_s1[31:20] == `RISCV_CSR_UTIME_ADDR ||
+      instruction_s1[31:20] == `RISCV_CSR_UTIMEH_ADDR ||
+      instruction_s1[31:20] == `RISCV_CSR_UINSTRET_ADDR ||
+      instruction_s1[31:20] == `RISCV_CSR_UINSTRETH_ADDR;
+  wire counter_disabled = user_counter && !counter_enable_s1[instruction_s1[21:20]];
   wire illegal_csr = csr_type & (~csr_implemented_s1 |
-      (instruction_s1[31:30] == 2'b11 & csr_write));
+      (instruction_s1[31:30] == 2'b11 & csr_write) |
+      (!machine_mode_s1 & (instruction_s1[29:28] != 2'b00 | counter_disabled)));
 
   // System instructions decoding
   // ---------------------------------------------------------------------------
@@ -167,7 +178,8 @@ module rvx_core_decoder #(
                         system_type | op_type | op_imm_type | misc_mem_type);
 
   assign illegal_instruction_s1 = unknown_type | illegal_store | illegal_load | illegal_jalr | illegal_branch |
-      illegal_op | illegal_op_imm | illegal_system | illegal_misc_mem | illegal_csr;
+      illegal_op | illegal_op_imm | illegal_system | illegal_misc_mem | illegal_csr |
+      (!machine_mode_s1 & (mret_s1 | wfi));
 
   // Load and Store instructions decoding
   // ---------------------------------------------------------------------------

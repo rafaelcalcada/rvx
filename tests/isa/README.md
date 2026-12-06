@@ -10,5 +10,5 @@ Individual suites can also be selected:
 make test-i
 make test-zmmul
 make test-zicsr
-make test-sm # tests Machine mode 
+make test-sm
 ```

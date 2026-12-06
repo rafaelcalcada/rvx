@@ -42,6 +42,8 @@ module rvx_core_csr_file (
     output wire [31:0] exception_address_s1,
     output wire        global_interrupt_enable_s1,
     output wire        interrupt_pending_s1,
+    output reg         machine_mode_s1,
+    output wire [ 2:0] counter_enable_s1,
     output wire [31:0] trap_handler_address_s1
 
 );
@@ -54,6 +56,10 @@ module rvx_core_csr_file (
   wire [31:0] csr_mstatus;
   reg         csr_mstatus_mie;
   reg         csr_mstatus_mpie;
+  reg         csr_mstatus_mpp;
+  reg         csr_mstatus_mprv;
+  reg         csr_mstatus_tw;
+  reg  [ 2:0] csr_mcounteren;
   wire [31:0] csr_mie;
   reg         csr_mie_meie;
   reg         csr_mie_msie;
@@ -84,13 +90,18 @@ module rvx_core_csr_file (
   assign interrupt_pending_s1 = (csr_mie_meie & csr_mip_meip) | (csr_mie_mtie & csr_mip_mtip) |
       (csr_mie_msie & csr_mip_msip);
 
-  assign global_interrupt_enable_s1 = csr_mstatus_mie;
+  assign global_interrupt_enable_s1 = !machine_mode_s1 | csr_mstatus_mie;
+  assign counter_enable_s1 = csr_mcounteren;
 
   assign exception_address_s1 = csr_mepc;
 
   assign csr_mstatus = {
-    19'b0,
-    2'b11,  // M-mode Prior Privilege (always M-mode)
+    10'b0,
+    csr_mstatus_tw,
+    3'b0,
+    csr_mstatus_mprv,
+    4'b0,
+    {2{csr_mstatus_mpp}},
     3'b0,
     csr_mstatus_mpie,  // M-mode Prior Global Interrupt Enable
     3'b0,
@@ -139,9 +150,12 @@ module rvx_core_csr_file (
       `RISCV_CSR_UINSTRETH_ADDR:     csr_data_out_s2 = csr_minstret[63:32];
       `RISCV_CSR_MSTATUS_ADDR:       csr_data_out_s2 = csr_mstatus;
       `RISCV_CSR_MSTATUSH_ADDR:      csr_data_out_s2 = 32'h00000000;
-      `RISCV_CSR_MISA_ADDR:          csr_data_out_s2 = 32'h40000100;  // RV32I base ISA only
+      `RISCV_CSR_MISA_ADDR:          csr_data_out_s2 = 32'h40100100;  // RV32I with U-mode
       `RISCV_CSR_MIE_ADDR:           csr_data_out_s2 = csr_mie;
       `RISCV_CSR_MTVEC_ADDR:         csr_data_out_s2 = csr_mtvec;
+      `RISCV_CSR_MCOUNTEREN_ADDR:    csr_data_out_s2 = {29'b0, csr_mcounteren};
+      `RISCV_CSR_MENVCFG_ADDR:       csr_data_out_s2 = 32'h00000000;
+      `RISCV_CSR_MENVCFGH_ADDR:      csr_data_out_s2 = 32'h00000000;
       `RISCV_CSR_MSCRATCH_ADDR:      csr_data_out_s2 = csr_mscratch;
       `RISCV_CSR_MEPC_ADDR:          csr_data_out_s2 = csr_mepc;
       `RISCV_CSR_MCAUSE_ADDR:        csr_data_out_s2 = csr_mcause;
@@ -166,22 +180,40 @@ module rvx_core_csr_file (
     if (!reset_n) begin
       csr_mstatus_mie  <= 1'b0;
       csr_mstatus_mpie <= 1'b1;
+      csr_mstatus_mpp  <= 1'b1;
+      csr_mstatus_mprv <= 1'b0;
+      csr_mstatus_tw   <= 1'b0;
+      machine_mode_s1  <= 1'b1;
     end
     else if (clock_enable) begin
       if (core_state_s1 == `RVX_STATE_TRAP_RETURN) begin
         csr_mstatus_mie  <= csr_mstatus_mpie;
         csr_mstatus_mpie <= 1'b1;
+        machine_mode_s1  <= csr_mstatus_mpp;
+        csr_mstatus_mpp  <= 1'b0;
+        if (!csr_mstatus_mpp) csr_mstatus_mprv <= 1'b0;
       end
       else if (core_state_s1 == `RVX_STATE_TRAP_TAKEN) begin
         csr_mstatus_mpie <= csr_mstatus_mie;
         csr_mstatus_mie  <= 1'b0;
+        csr_mstatus_mpp  <= machine_mode_s1;
+        machine_mode_s1  <= 1'b1;
       end
       else if (core_state_s1 == `RVX_STATE_OPERATING && csr_address_s2 == `RISCV_CSR_MSTATUS_ADDR &&
                csr_write_request_s2) begin
         csr_mstatus_mie  <= csr_write_data[3];
         csr_mstatus_mpie <= csr_write_data[7];
+        csr_mstatus_mpp  <= csr_write_data[12:11] == 2'b11;
+        csr_mstatus_mprv <= csr_write_data[17];
+        csr_mstatus_tw   <= csr_write_data[21];
       end
     end
+  end
+
+  always @(posedge clock) begin : csr_mcounteren_update
+    if (!reset_n) csr_mcounteren <= 3'b000;
+    else if (clock_enable && csr_address_s2 == `RISCV_CSR_MCOUNTEREN_ADDR && csr_write_request_s2)
+      csr_mcounteren <= csr_write_data[2:0];
   end
 
   always @(posedge clock) begin : csr_mie_update
@@ -213,7 +245,7 @@ module rvx_core_csr_file (
   always @(posedge clock) begin : csr_mepc_update
     if (!reset_n) csr_mepc <= 32'h00000000;
     else if (clock_enable) begin
-      if (take_trap_s1) csr_mepc <= program_counter_s1;
+      if (core_state_s1 == `RVX_STATE_OPERATING && take_trap_s1) csr_mepc <= program_counter_s1;
       else if (core_state_s1 == `RVX_STATE_OPERATING && csr_address_s2 == `RISCV_CSR_MEPC_ADDR && csr_write_request_s2)
         csr_mepc <= {csr_write_data[31:2], 2'b00};
     end
@@ -298,18 +330,18 @@ module rvx_core_csr_file (
         csr_mcause_interrupt_flag <= 1'b0;
       end
       else if (ecall_s1) begin
-        csr_mcause_code           <= 5'd11;
+        csr_mcause_code           <= machine_mode_s1 ? 5'd11 : 5'd8;
         csr_mcause_interrupt_flag <= 1'b0;
       end
-      else if (csr_mstatus_mie & csr_mie_meie & csr_mip_meip) begin
+      else if (global_interrupt_enable_s1 & csr_mie_meie & csr_mip_meip) begin
         csr_mcause_code           <= 5'd11;
         csr_mcause_interrupt_flag <= 1'b1;
       end
-      else if (csr_mstatus_mie & csr_mie_msie & csr_mip_msip) begin
+      else if (global_interrupt_enable_s1 & csr_mie_msie & csr_mip_msip) begin
         csr_mcause_code           <= 5'd3;
         csr_mcause_interrupt_flag <= 1'b1;
       end
-      else if (csr_mstatus_mie & csr_mie_mtie & csr_mip_mtip) begin
+      else if (global_interrupt_enable_s1 & csr_mie_mtie & csr_mip_mtip) begin
         csr_mcause_code           <= 5'd7;
         csr_mcause_interrupt_flag <= 1'b1;
       end
@@ -319,7 +351,7 @@ module rvx_core_csr_file (
   always @(posedge clock) begin : csr_mtval_update
     if (!reset_n) csr_mtval <= 32'h00000000;
     else if (clock_enable) begin
-      if (take_trap_s1) begin
+      if (core_state_s1 == `RVX_STATE_OPERATING && take_trap_s1) begin
         if (misaligned_load_s1 | misaligned_store_s1) csr_mtval <= target_address_s1;
         else if (misaligned_instruction_address_s1) csr_mtval <= next_program_counter_s1;
         else if (ebreak_s1) csr_mtval <= program_counter_s1;
