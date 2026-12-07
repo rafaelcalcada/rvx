@@ -9,7 +9,7 @@ SIMULATOR ?= $(SIMULATOR_DIR)/build/rvx_simulator
 OBJCOPY ?= riscv32-unknown-elf-objcopy
 OUTPUT_DIR ?= test_output
 MAX_CYCLES ?= 500000
-EXTENSIONS ?= I,Zca,Zicsr,Zmmul,Sm
+EXTENSIONS ?= I,M,Zca,Zicsr,Zmmul,Sm
 BUNDLE_PATH ?= $(HOME)/.local/share/gem/bundle
 export BUNDLE_PATH
 
@@ -17,12 +17,12 @@ empty :=
 space := $(empty) $(empty)
 comma := ,
 EXTENSION_LIST := $(subst $(comma),$(space),$(strip $(EXTENSIONS)))
-RV32_CONFIG := $(abspath rvx-act-config/rv32i/test_config.yaml)
+RV32_CONFIG ?= $(abspath rvx-act-config/rv32i/test_config.yaml)
 
 ACT_WORKDIR ?= work/$(if $(EXTENSION_LIST),$(subst $(space),-,$(EXTENSION_LIST)),all)
 
 ACT_CONFIG := $(RV32_CONFIG)
-ACT_CONFIG_NAME := rvx-rv32i
+ACT_CONFIG_NAME ?= rvx-rv32i
 
 ACT_ELF_DIR := $(ACT_DIR)/$(ACT_WORKDIR)/$(ACT_CONFIG_NAME)/elfs
 
@@ -63,6 +63,9 @@ test-zca:
 
 test-zmmul:
 	$(MAKE) EXTENSIONS=Zmmul run
+
+test-m:
+	$(MAKE) EXTENSIONS=M run
 
 test-zicsr:
 	$(MAKE) EXTENSIONS=Zicsr run

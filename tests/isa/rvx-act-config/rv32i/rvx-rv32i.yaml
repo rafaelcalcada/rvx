@@ -8,6 +8,7 @@ description: RVX RV32I profile
 implemented_extensions:
   - { name: I, version: "= 2.1" }
   - { name: C, version: "= 2.0" }
+  - { name: M, version: "= 2.0" }
   - { name: Zmmul, version: "= 1.0.0" }
   - { name: Zicsr, version: "= 2.0" }
   - { name: Zicntr, version: "= 2.0" }
@@ -17,9 +18,6 @@ implemented_extensions:
 
 params:
   NON_STANDARD_EXTENSION_IMPLEMENTED: false
-  # C extension parameters
-  MUTABLE_MISA_C: false
-  # Sm params
   WFI_U_MODE: false
   MEI_INTR_IMPL: true
   MSI_INTR_IMPL: false
@@ -27,6 +25,8 @@ params:
   WFI_FINITE: true
   MXLEN: 32
   UXLEN: [32]
+  MUTABLE_MISA_C: false
+  MUTABLE_MISA_M: false
   MUTABLE_MISA_U: false
   PRECISE_SYNCHRONOUS_EXCEPTIONS: true
   TRAP_ON_ECALL_FROM_M: true

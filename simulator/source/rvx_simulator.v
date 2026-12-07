@@ -5,8 +5,8 @@ module rvx_simulator #(
 
     /* verilator public_flat_rd_on */
     parameter RAM_SIZE_IN_BYTES = 2097152,
-    parameter ENABLE_ZMMUL      = 1,
-    parameter ENABLE_C          = 1
+    parameter ENABLE_C          = 1,
+    parameter ENABLE_M          = 1
     /* verilator public_off */
 
 ) (
@@ -33,8 +33,8 @@ module rvx_simulator #(
   rvx #(
 
       .RAM_SIZE_IN_BYTES(RAM_SIZE_IN_BYTES),
-      .ENABLE_ZMMUL     (ENABLE_ZMMUL),
       .ENABLE_C         (ENABLE_C),
+      .ENABLE_M         (ENABLE_M),
       .GPIO_PIN_COUNT   (32)
 
   ) rvx_instance (
