@@ -55,6 +55,12 @@ check-act4:
 test-i:
 	$(MAKE) EXTENSIONS=I run
 
+test-c:
+	$(MAKE) EXTENSIONS=Zca run
+
+test-zca:
+	$(MAKE) EXTENSIONS=Zca run
+
 test-zmmul:
 	$(MAKE) EXTENSIONS=Zmmul run
 
