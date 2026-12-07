@@ -12,6 +12,7 @@ module rvx_core_branch (
     input wire [31:0] rs2_data_s1,
 
     output wire take_branch_s1
+
 );
 
   wire equal;
