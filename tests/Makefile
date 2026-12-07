@@ -5,6 +5,7 @@
 
 all:
 	$(MAKE) -C testbenches/bus_controller
+	$(MAKE) -C testbenches/decompressor
 	$(MAKE) -C testbenches/gpio
 	$(MAKE) -C testbenches/spi
 	$(MAKE) -C testbenches/uart
@@ -16,6 +17,7 @@ all:
 
 clean:
 	$(MAKE) -C testbenches/bus_controller clean
+	$(MAKE) -C testbenches/decompressor clean
 	$(MAKE) -C testbenches/gpio clean
 	$(MAKE) -C testbenches/spi clean
 	$(MAKE) -C testbenches/uart clean
