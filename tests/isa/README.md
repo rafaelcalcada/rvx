@@ -8,6 +8,8 @@ Individual suites can also be selected:
 
 ```sh
 make test-i
+make test-c
+make test-zca
 make test-zmmul
 make test-zicsr
 make test-sm
