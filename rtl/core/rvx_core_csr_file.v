@@ -5,7 +5,8 @@
 
 module rvx_core_csr_file #(
 
-    parameter ENABLE_C = 0
+    parameter ENABLE_C = 0,
+    parameter ENABLE_M = 0
 
 ) (
 
@@ -57,6 +58,7 @@ module rvx_core_csr_file #(
   wire [31:0] csr_data_mask;
 
   reg  [31:0] csr_clock_frequency;  // RVX Clock Frequency Register (custom CSR)
+  wire [31:0] csr_misa;
   wire [31:0] csr_mstatus;
   reg         csr_mstatus_mie;
   reg         csr_mstatus_mpie;
@@ -98,6 +100,8 @@ module rvx_core_csr_file #(
   assign counter_enable_s1 = csr_mcounteren;
 
   assign exception_address_s1 = csr_mepc;
+
+  assign csr_misa = 32'h40100100 | (ENABLE_C ? 32'h00000004 : 32'h00000000) | (ENABLE_M ? 32'h00001000 : 32'h00000000);
 
   assign csr_mstatus = {
     10'b0,
@@ -154,7 +158,7 @@ module rvx_core_csr_file #(
       `RISCV_CSR_UINSTRETH_ADDR:     csr_data_out_s2 = csr_minstret[63:32];
       `RISCV_CSR_MSTATUS_ADDR:       csr_data_out_s2 = csr_mstatus;
       `RISCV_CSR_MSTATUSH_ADDR:      csr_data_out_s2 = 32'h00000000;
-      `RISCV_CSR_MISA_ADDR:          csr_data_out_s2 = ENABLE_C ? 32'h40100104 : 32'h40100100;
+      `RISCV_CSR_MISA_ADDR:          csr_data_out_s2 = csr_misa;
       `RISCV_CSR_MIE_ADDR:           csr_data_out_s2 = csr_mie;
       `RISCV_CSR_MTVEC_ADDR:         csr_data_out_s2 = csr_mtvec;
       `RISCV_CSR_MCOUNTEREN_ADDR:    csr_data_out_s2 = {29'b0, csr_mcounteren};

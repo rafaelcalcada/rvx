@@ -5,6 +5,7 @@
 
 module rvx_core_decoder #(
 
+    parameter ENABLE_M     = 0,
     parameter ENABLE_ZMMUL = 0
 
 ) (
@@ -82,7 +83,7 @@ module rvx_core_decoder #(
   wire       srl = op_type & funct3 == `RISCV_FUNCT3_SRL & funct7 == `RISCV_FUNCT7_SRL;
   wire       sra = op_type & funct3 == `RISCV_FUNCT3_SRA & funct7 == `RISCV_FUNCT7_SRA;
 
-  // Zmmul instructions decoding
+  // Multiplication instructions decoding
   // ---------------------------------------------------------------------------
 
   reg        mul;
@@ -91,18 +92,40 @@ module rvx_core_decoder #(
   reg        mulhu;
 
   always @* begin
-    if (ENABLE_ZMMUL) begin
+    if (ENABLE_ZMMUL || ENABLE_M) begin
       mul    = op_type & funct3 == `RISCV_FUNCT3_MUL & funct7 == `RISCV_FUNCT7_MUL;
       mulh   = op_type & funct3 == `RISCV_FUNCT3_MULH & funct7 == `RISCV_FUNCT7_MULH;
       mulhsu = op_type & funct3 == `RISCV_FUNCT3_MULHSU & funct7 == `RISCV_FUNCT7_MULHSU;
       mulhu  = op_type & funct3 == `RISCV_FUNCT3_MULHU & funct7 == `RISCV_FUNCT7_MULHU;
     end
     else begin
-      // Hopefully, synthesis simplifies the design when not using Zmmul...
       mul    = 1'b0;
       mulh   = 1'b0;
       mulhsu = 1'b0;
       mulhu  = 1'b0;
+    end
+  end
+
+  // Division instructions decoding
+  // ---------------------------------------------------------------------------
+
+  reg div;
+  reg divu;
+  reg rem;
+  reg remu;
+
+  always @* begin
+    if (ENABLE_M) begin
+      div  = op_type & funct3 == `RISCV_FUNCT3_DIV & funct7 == `RISCV_FUNCT7_DIV;
+      divu = op_type & funct3 == `RISCV_FUNCT3_DIVU & funct7 == `RISCV_FUNCT7_DIVU;
+      rem  = op_type & funct3 == `RISCV_FUNCT3_REM & funct7 == `RISCV_FUNCT7_REM;
+      remu = op_type & funct3 == `RISCV_FUNCT3_REMU & funct7 == `RISCV_FUNCT7_REMU;
+    end
+    else begin
+      div  = 1'b0;
+      divu = 1'b0;
+      rem  = 1'b0;
+      remu = 1'b0;
     end
   end
 
@@ -171,8 +194,8 @@ module rvx_core_decoder #(
   wire illegal_load = load_type & (funct3 == 3'b011 || funct3 == 3'b110 || funct3 == 3'b111);
   wire illegal_jalr = jalr_type & funct3 != 3'b000;
   wire illegal_branch = branch_type & (funct3 == 3'b010 || funct3 == 3'b011);
-  wire illegal_op =
-      op_type & ~(add | sub | slt | sltu | is_and | is_or | is_xor | sll | srl | sra | mul | mulh | mulhsu | mulhu);
+  wire illegal_op = op_type & ~(add | sub | slt | sltu | is_and | is_or | is_xor | sll | srl | sra | mul | mulh |
+                                mulhsu | mulhu | div | divu | rem | remu);
   wire illegal_op_imm = op_imm_type & ~(addi | slti | sltiu | andi | ori | xori | slli | srli | srai);
   wire illegal_system = system_type & ~(csr_type | ecall_s1 | ebreak_s1 | mret_s1 | wfi);
   wire illegal_misc_mem = misc_mem_type & ~fence;
@@ -217,7 +240,8 @@ module rvx_core_decoder #(
     else if (lui_type == 1'b1) writeback_mux_sel_s1 = `RVX_WB_UPPER_IMM;
     else if (auipc_type == 1'b1) writeback_mux_sel_s1 = `RVX_WB_TARGET_ADDER;
     else if (csr_type == 1'b1) writeback_mux_sel_s1 = `RVX_WB_CSR;
-    else if (ENABLE_ZMMUL && op_type == 1'b1 && funct7 == `RISCV_FUNCT7_MUL) writeback_mux_sel_s1 = `RVX_WB_MDU;
+    else if ((ENABLE_ZMMUL || ENABLE_M) && op_type == 1'b1 && funct7 == `RISCV_FUNCT7_MUL)
+      writeback_mux_sel_s1 = `RVX_WB_MULDIV;
     else writeback_mux_sel_s1 = `RVX_WB_ALU;
   end
 
