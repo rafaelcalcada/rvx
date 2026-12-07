@@ -5,6 +5,7 @@
 
 module rvx_core #(
 
+    parameter ENABLE_C     = 0,
     parameter ENABLE_ZMMUL = 0
 
 ) (
@@ -64,6 +65,8 @@ module rvx_core #(
   wire        integer_file_write_request_s1;
   wire        interrupt_pending_s1;
   wire [31:0] instruction_s1;
+  wire [31:0] raw_instruction_s1;
+  wire        compressed_s1;
   wire [ 2:0] funct3_s1;
   wire        jump_s1;
   wire        load_s1;
@@ -108,7 +111,7 @@ module rvx_core #(
   reg         load_unsigned_s2;
   wire [31:0] mdu_output_s2;
   wire [31:0] memory_data_s2;
-  reg  [31:0] program_counter_plus_4_s2;
+  reg  [31:0] return_address_s2;
   reg  [ 4:0] rd_address_s2;
   reg  [31:0] rs1_data_s2;
   reg  [31:0] rs2_data_s2;
@@ -119,7 +122,9 @@ module rvx_core #(
   // Bus controller
   // ---------------------------------------------------------------------------
 
-  rvx_core_bus_controller rvx_core_bus_controller_instance (
+  rvx_core_bus_controller #(
+      .ENABLE_C(ENABLE_C)
+  ) rvx_core_bus_controller_instance (
 
       // Global signals
       .clock  (clock),
@@ -142,20 +147,20 @@ module rvx_core #(
       .dbus_wstrobe  (dbus_wstrobe),
 
       // Inputs
-      .flush_pipeline_s1     (flush_pipeline_s1),
-      .load_s1               (load_s1),
-      .misaligned_load_s1    (misaligned_load_s1),
-      .misaligned_store_s1   (misaligned_store_s1),
-      .program_counter_s0    (program_counter_s0),
-      .store_s1              (store_s1),
-      .store_data_s1         (store_data_s1),
-      .store_strobe_s1       (store_strobe_s1),
-      .take_trap_s1          (take_trap_s1),
-      .target_address_31_2_s1(target_address_s1[31:2]),
+      .flush_pipeline_s1      (flush_pipeline_s1),
+      .load_s1                (load_s1),
+      .misaligned_load_s1     (misaligned_load_s1),
+      .misaligned_store_s1    (misaligned_store_s1),
+      .program_counter_31_1_s0(program_counter_s0[31:1]),
+      .store_s1               (store_s1),
+      .store_data_s1          (store_data_s1),
+      .store_strobe_s1        (store_strobe_s1),
+      .take_trap_s1           (take_trap_s1),
+      .target_address_31_2_s1 (target_address_s1[31:2]),
 
       // Outputs
       .clock_enable  (clock_enable),
-      .instruction_s1(instruction_s1),
+      .instruction_s1(raw_instruction_s1),
       .memory_data_s2(memory_data_s2)
 
   );
@@ -188,17 +193,34 @@ module rvx_core #(
   // Pipeline stage 1
   // ---------------------------------------------------------------------------
 
+  generate
+    if (ENABLE_C) begin : gen_decompressor
+      assign compressed_s1 = raw_instruction_s1[1:0] != 2'b11;
+      rvx_core_decompressor rvx_core_decompressor_instance (
+          .instruction (raw_instruction_s1),
+          .decompressed(instruction_s1)
+      );
+    end
+    else begin : gen_no_decompressor
+      assign compressed_s1  = 1'b0;
+      assign instruction_s1 = raw_instruction_s1;
+    end
+  endgenerate
+
   assign csr_address_s1 = instruction_s1[31:20];
   assign funct3_s1      = instruction_s1[14:12];
   assign rd_address_s1  = instruction_s1[11:7];
   assign rs1_address_s1 = instruction_s1[19:15];
   assign rs2_address_s1 = instruction_s1[24:20];
 
-  rvx_core_address_gen rvx_core_address_gen_instance (
+  rvx_core_address_gen #(
+      .ENABLE_C(ENABLE_C)
+  ) rvx_core_address_gen_instance (
 
       // Inputs
       .immediate_s1         (immediate_s1),
       .funct3_1_0_s1        (funct3_s1[1:0]),
+      .compressed_s1        (compressed_s1),
       .load_s1              (load_s1),
       .program_counter_s1   (program_counter_s1),
       .rs1_data_s1          (rs1_data_s1),
@@ -233,8 +255,8 @@ module rvx_core #(
   ) rvx_core_decoder_instance (
 
       // Inputs
-      .instruction_s1(instruction_s1),
-      .machine_mode_s1(machine_mode_s1),
+      .instruction_s1   (instruction_s1),
+      .machine_mode_s1  (machine_mode_s1),
       .counter_enable_s1(counter_enable_s1),
 
       // Outputs
@@ -332,7 +354,7 @@ module rvx_core #(
       integer_file_write_request_s2 <= 1'b0;
       load_size_s2                  <= 2'b00;
       load_unsigned_s2              <= 1'b0;
-      program_counter_plus_4_s2     <= 32'h00000000;
+      return_address_s2             <= 32'h00000000;
       rd_address_s2                 <= 5'h00;
       rs1_data_s2                   <= 32'h00000000;
       rs2_data_s2                   <= 32'h00000000;
@@ -349,7 +371,7 @@ module rvx_core #(
       integer_file_write_request_s2 <= integer_file_write_request_s1;
       load_size_s2                  <= load_size_s1;
       load_unsigned_s2              <= load_unsigned_s1;
-      program_counter_plus_4_s2     <= program_counter_s1 + 32'h00000004;
+      return_address_s2             <= program_counter_s1 + (compressed_s1 ? 32'd2 : 32'd4);
       rd_address_s2                 <= rd_address_s1;
       rs1_data_s2                   <= rs1_data_s1;
       rs2_data_s2                   <= rs2_data_s1;
@@ -363,14 +385,14 @@ module rvx_core #(
 
   always @* begin : writeback_output_s2_mux
     case (writeback_mux_sel_s2)
-      `RVX_WB_ALU:          writeback_output_s2 = alu_output_s2;
-      `RVX_WB_LOAD_UNIT:    writeback_output_s2 = load_data_s2;
-      `RVX_WB_UPPER_IMM:    writeback_output_s2 = immediate_s2;
-      `RVX_WB_TARGET_ADDER: writeback_output_s2 = target_address_s2;
-      `RVX_WB_CSR:          writeback_output_s2 = csr_data_out_s2;
-      `RVX_WB_PC_PLUS_4:    writeback_output_s2 = program_counter_plus_4_s2;
-      `RVX_WB_MDU:          writeback_output_s2 = mdu_output_s2;
-      default:              writeback_output_s2 = alu_output_s2;
+      `RVX_WB_ALU:            writeback_output_s2 = alu_output_s2;
+      `RVX_WB_LOAD_UNIT:      writeback_output_s2 = load_data_s2;
+      `RVX_WB_UPPER_IMM:      writeback_output_s2 = immediate_s2;
+      `RVX_WB_TARGET_ADDER:   writeback_output_s2 = target_address_s2;
+      `RVX_WB_CSR:            writeback_output_s2 = csr_data_out_s2;
+      `RVX_WB_RETURN_ADDRESS: writeback_output_s2 = return_address_s2;
+      `RVX_WB_MDU:            writeback_output_s2 = mdu_output_s2;
+      default:                writeback_output_s2 = alu_output_s2;
     endcase
   end
 
@@ -452,7 +474,9 @@ module rvx_core #(
 
   );
 
-  rvx_core_csr_file rvx_core_csr_file_instance (
+  rvx_core_csr_file #(
+      .ENABLE_C(ENABLE_C)
+  ) rvx_core_csr_file_instance (
 
       // Global signals
       .clock       (clock),
@@ -463,7 +487,7 @@ module rvx_core #(
       .core_state_s1                    (core_state_s1),
       .ebreak_s1                        (ebreak_s1),
       .ecall_s1                         (ecall_s1),
-      .instruction_s1                   (instruction_s1),
+      .instruction_s1                   (compressed_s1 ? {16'b0, raw_instruction_s1[15:0]} : raw_instruction_s1),
       .illegal_instruction_s1           (illegal_instruction_s1),
       .irq_external_s1                  (irq_external),
       .irq_software_s1                  (irq_software),

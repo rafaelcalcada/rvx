@@ -3,7 +3,11 @@
 
 `include "rvx_constants.vh"
 
-module rvx_core_csr_file (
+module rvx_core_csr_file #(
+
+    parameter ENABLE_C = 0
+
+) (
 
     // Global signals
     input wire clock,
@@ -150,7 +154,7 @@ module rvx_core_csr_file (
       `RISCV_CSR_UINSTRETH_ADDR:     csr_data_out_s2 = csr_minstret[63:32];
       `RISCV_CSR_MSTATUS_ADDR:       csr_data_out_s2 = csr_mstatus;
       `RISCV_CSR_MSTATUSH_ADDR:      csr_data_out_s2 = 32'h00000000;
-      `RISCV_CSR_MISA_ADDR:          csr_data_out_s2 = 32'h40100100;  // RV32I with U-mode
+      `RISCV_CSR_MISA_ADDR:          csr_data_out_s2 = ENABLE_C ? 32'h40100104 : 32'h40100100;
       `RISCV_CSR_MIE_ADDR:           csr_data_out_s2 = csr_mie;
       `RISCV_CSR_MTVEC_ADDR:         csr_data_out_s2 = csr_mtvec;
       `RISCV_CSR_MCOUNTEREN_ADDR:    csr_data_out_s2 = {29'b0, csr_mcounteren};
@@ -247,7 +251,7 @@ module rvx_core_csr_file (
     else if (clock_enable) begin
       if (core_state_s1 == `RVX_STATE_OPERATING && take_trap_s1) csr_mepc <= program_counter_s1;
       else if (core_state_s1 == `RVX_STATE_OPERATING && csr_address_s2 == `RISCV_CSR_MEPC_ADDR && csr_write_request_s2)
-        csr_mepc <= {csr_write_data[31:2], 2'b00};
+        csr_mepc <= {csr_write_data[31:2], (ENABLE_C && csr_write_data[1]), 1'b0};
     end
   end
 

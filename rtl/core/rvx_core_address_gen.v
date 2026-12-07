@@ -3,9 +3,14 @@
 
 `include "rvx_constants.vh"
 
-module rvx_core_address_gen (
+module rvx_core_address_gen #(
+
+    parameter ENABLE_C = 0
+
+) (
 
     input wire [ 1:0] funct3_1_0_s1,
+    input wire        compressed_s1,
     input wire [31:0] immediate_s1,
     input wire        load_s1,
     input wire [31:0] program_counter_s1,
@@ -32,7 +37,8 @@ module rvx_core_address_gen (
 
   assign branch_target_address = {target_address_s1[31:1], 1'b0};
 
-  assign next_program_counter_s1 = take_branch_s1 ? branch_target_address : program_counter_s1 + 32'h00000004;
+  assign next_program_counter_s1 = take_branch_s1 ? branch_target_address :
+      program_counter_s1 + ((ENABLE_C && compressed_s1) ? 32'd2 : 32'd4);
 
   assign misaligned_word = funct3_1_0_s1 == 2'b10 & (target_address_s1[1] | target_address_s1[0]);
 
@@ -44,6 +50,6 @@ module rvx_core_address_gen (
 
   assign misaligned_load_s1 = load_s1 & misaligned;
 
-  assign misaligned_instruction_address_s1 = take_branch_s1 & next_program_counter_s1[1];
+  assign misaligned_instruction_address_s1 = !ENABLE_C && take_branch_s1 && next_program_counter_s1[1];
 
 endmodule

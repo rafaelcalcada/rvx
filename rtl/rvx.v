@@ -12,6 +12,9 @@ module rvx #(
     // Number of GPIO pins
     parameter GPIO_PIN_COUNT = 1,
 
+    // Enable/disable the C extension
+    parameter ENABLE_C = 0,
+
     // Enable/disable the Zmmul extension
     parameter ENABLE_ZMMUL = 0
 
@@ -130,6 +133,7 @@ module rvx #(
 
   rvx_core #(
 
+      .ENABLE_C    (ENABLE_C),
       .ENABLE_ZMMUL(ENABLE_ZMMUL)
 
   ) rvx_core0 (

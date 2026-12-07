@@ -4,7 +4,9 @@
 `include "rvx_constants.vh"
 
 module rvx_core_decoder #(
+
     parameter ENABLE_ZMMUL = 0
+
 ) (
 
     input wire [31:0] instruction_s1,
@@ -211,7 +213,7 @@ module rvx_core_decoder #(
     if ((op_type == 1'b1 && {funct7[6], funct7[4:0]} == 6'b000000) || op_imm_type == 1'b1)
       writeback_mux_sel_s1 = `RVX_WB_ALU;
     else if (load_type == 1'b1) writeback_mux_sel_s1 = `RVX_WB_LOAD_UNIT;
-    else if (jal_type == 1'b1 || jalr_type == 1'b1) writeback_mux_sel_s1 = `RVX_WB_PC_PLUS_4;
+    else if (jal_type == 1'b1 || jalr_type == 1'b1) writeback_mux_sel_s1 = `RVX_WB_RETURN_ADDRESS;
     else if (lui_type == 1'b1) writeback_mux_sel_s1 = `RVX_WB_UPPER_IMM;
     else if (auipc_type == 1'b1) writeback_mux_sel_s1 = `RVX_WB_TARGET_ADDER;
     else if (csr_type == 1'b1) writeback_mux_sel_s1 = `RVX_WB_CSR;
