@@ -305,12 +305,12 @@
     "max_time_to_wait": 200,
     "event_selectors": []
   },
-  // RVX exposes MISA as read-only and implements I, C, Zicsr, Zicntr, and
-  // optional Zmmul in the ISA test simulator.
+  // RVX exposes MISA as read-only and implements I, C, M, Zicsr, and Zicntr
+  // in the ISA test simulator.
   "extensions": {
     "M": {
       "mutable_misa": false,
-      "supported": false
+      "supported": true
     },
     "A": {
       "mutable_misa": false,
