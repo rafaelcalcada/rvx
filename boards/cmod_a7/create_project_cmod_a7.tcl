@@ -24,9 +24,11 @@ add_files -norecurse { ../../rtl/core/rvx_core_bus_controller.v }
 add_files -norecurse { ../../rtl/core/rvx_core_csr_file.v }
 add_files -norecurse { ../../rtl/core/rvx_core_decoder.v }
 add_files -norecurse { ../../rtl/core/rvx_core_decompressor.v }
+add_files -norecurse { ../../rtl/core/rvx_core_divider.v }
 add_files -norecurse { ../../rtl/core/rvx_core_immediate_gen.v }
 add_files -norecurse { ../../rtl/core/rvx_core_integer_file.v }
 add_files -norecurse { ../../rtl/core/rvx_core_load_unit.v }
+add_files -norecurse { ../../rtl/core/rvx_core_multiplier.v }
 add_files -norecurse { ../../rtl/core/rvx_core_pc_gen.v }
 add_files -norecurse { ../../rtl/core/rvx_core_state.v }
 add_files -norecurse { ../../rtl/core/rvx_core_store_unit.v }

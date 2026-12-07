@@ -15,6 +15,9 @@ module rvx #(
     // Enable/disable the C extension
     parameter ENABLE_C = 0,
 
+    // Enable/disable the M extension
+    parameter ENABLE_M = 0,
+
     // Enable/disable the Zmmul extension
     parameter ENABLE_ZMMUL = 0
 
@@ -134,6 +137,7 @@ module rvx #(
   rvx_core #(
 
       .ENABLE_C    (ENABLE_C),
+      .ENABLE_M    (ENABLE_M),
       .ENABLE_ZMMUL(ENABLE_ZMMUL)
 
   ) rvx_core0 (

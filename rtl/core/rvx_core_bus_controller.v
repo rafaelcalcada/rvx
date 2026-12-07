@@ -30,16 +30,17 @@ module rvx_core_bus_controller #(
     output wire [ 3:0] dbus_wstrobe,
 
     // Inputs
+    input wire [31:1] program_counter_31_1_s0,
     input wire        flush_pipeline_s1,
     input wire        load_s1,
     input wire        misaligned_load_s1,
     input wire        misaligned_store_s1,
-    input wire [31:1] program_counter_31_1_s0,
     input wire        store_s1,
     input wire [31:0] store_data_s1,
     input wire [ 3:0] store_strobe_s1,
     input wire        take_trap_s1,
     input wire [31:2] target_address_31_2_s1,
+    input wire        execution_stall_s2,
 
     // Outputs
     output wire        clock_enable,
@@ -132,8 +133,9 @@ module rvx_core_bus_controller #(
 
   // Do not advance on the first half of a split instruction, even if all
   // outstanding responses have arrived. Data responses remain buffered.
-  assign clock_enable = !((prev_dbus_rrequest & !dbus_racknowledge) | (prev_dbus_wrequest & !dbus_wacknowledge) |
-                          (prev_ibus_rrequest & !ibus_racknowledge) | cross_start);
+  assign clock_enable = !execution_stall_s2 &&
+      !((prev_dbus_rrequest & !dbus_racknowledge) | (prev_dbus_wrequest & !dbus_wacknowledge) |
+        (prev_ibus_rrequest & !ibus_racknowledge) | cross_start);
 
   // Instruction bus control
   // ---------------------------------------------------------------------------

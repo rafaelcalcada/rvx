@@ -6,6 +6,7 @@
 module rvx_core #(
 
     parameter ENABLE_C     = 0,
+    parameter ENABLE_M     = 0,
     parameter ENABLE_ZMMUL = 0
 
 ) (
@@ -40,7 +41,14 @@ module rvx_core #(
 
 );
 
-  wire        clock_enable;  // Global clock enable signal
+  // Global signals
+  // ---------------------------------------------------------------------------
+
+  wire        clock_enable;
+
+  // Pipeline stage 1 signals
+  // ---------------------------------------------------------------------------
+
   wire [31:0] program_counter_s0;  // Program counter at stage 0
 
   // Pipeline stage 1 signals
@@ -104,13 +112,14 @@ module rvx_core #(
   wire [31:0] csr_data_out_s2;
   reg  [ 2:0] csr_operation_s2;
   reg         csr_write_request_s2;
+  wire        execution_stall_s2;
   reg  [31:0] immediate_s2;
   reg         integer_file_write_request_s2;
   wire [31:0] load_data_s2;
   reg  [ 1:0] load_size_s2;
   reg         load_unsigned_s2;
-  wire [31:0] mdu_output_s2;
   wire [31:0] memory_data_s2;
+  wire [31:0] multiply_divide_output_s2;
   reg  [31:0] return_address_s2;
   reg  [ 4:0] rd_address_s2;
   reg  [31:0] rs1_data_s2;
@@ -147,16 +156,17 @@ module rvx_core #(
       .dbus_wstrobe  (dbus_wstrobe),
 
       // Inputs
+      .program_counter_31_1_s0(program_counter_s0[31:1]),
       .flush_pipeline_s1      (flush_pipeline_s1),
       .load_s1                (load_s1),
       .misaligned_load_s1     (misaligned_load_s1),
       .misaligned_store_s1    (misaligned_store_s1),
-      .program_counter_31_1_s0(program_counter_s0[31:1]),
       .store_s1               (store_s1),
       .store_data_s1          (store_data_s1),
       .store_strobe_s1        (store_strobe_s1),
       .take_trap_s1           (take_trap_s1),
       .target_address_31_2_s1 (target_address_s1[31:2]),
+      .execution_stall_s2     (execution_stall_s2),
 
       // Outputs
       .clock_enable  (clock_enable),
@@ -165,7 +175,7 @@ module rvx_core #(
 
   );
 
-  // Pipeline stage 0
+  // Pipeline stage 0 - instruction fetch
   // ---------------------------------------------------------------------------
 
   rvx_core_pc_gen rvx_core_pc_gen_instance (
@@ -190,7 +200,7 @@ module rvx_core #(
     end
   end
 
-  // Pipeline stage 1
+  // Pipeline stage 1 - decode, branch and jump
   // ---------------------------------------------------------------------------
 
   generate
@@ -250,6 +260,7 @@ module rvx_core #(
 
   rvx_core_decoder #(
 
+      .ENABLE_M    (ENABLE_M),
       .ENABLE_ZMMUL(ENABLE_ZMMUL)
 
   ) rvx_core_decoder_instance (
@@ -380,7 +391,7 @@ module rvx_core #(
     end
   end
 
-  // Pipeline stage 2
+  // Pipeline stage 2 - execute and writeback
   // ---------------------------------------------------------------------------
 
   always @* begin : writeback_output_s2_mux
@@ -391,7 +402,7 @@ module rvx_core #(
       `RVX_WB_TARGET_ADDER:   writeback_output_s2 = target_address_s2;
       `RVX_WB_CSR:            writeback_output_s2 = csr_data_out_s2;
       `RVX_WB_RETURN_ADDRESS: writeback_output_s2 = return_address_s2;
-      `RVX_WB_MDU:            writeback_output_s2 = mdu_output_s2;
+      `RVX_WB_MULDIV:         writeback_output_s2 = multiply_divide_output_s2;
       default:                writeback_output_s2 = alu_output_s2;
     endcase
   end
@@ -423,12 +434,13 @@ module rvx_core #(
 
   );
 
-  // MDU Unit (optionally enabled)
+  // Multiplier and Divider units (optionally enabled based on configuration)
   // ---------------------------------------------------------------------------
 
   generate
-    if (ENABLE_ZMMUL) begin : gen_rvx_core_mdu
-      reg [2:0] funct3_s2;
+    if (ENABLE_ZMMUL || ENABLE_M) begin : gen_rvx_core_multiplier
+      reg  [ 2:0] funct3_s2;
+      wire [31:0] multiplier_output_s2;
       always @(posedge clock) begin : funct3_s2_register
         if (!reset_n | (clock_enable & flush_pipeline_s1)) begin
           funct3_s2 <= 3'b000;
@@ -437,15 +449,47 @@ module rvx_core #(
           funct3_s2 <= funct3_s1;
         end
       end
-      rvx_core_mdu rvx_core_mdu_instance (
-          .funct3_s2    (funct3_s2),
-          .rs1_data_s2  (rs1_data_s2),
-          .rs2_data_s2  (rs2_data_s2),
-          .mdu_output_s2(mdu_output_s2)
+      rvx_core_multiplier rvx_core_multiplier_instance (
+          .funct3_s2           (funct3_s2),
+          .rs1_data_s2         (rs1_data_s2),
+          .rs2_data_s2         (rs2_data_s2),
+          .multiplier_output_s2(multiplier_output_s2)
       );
+      if (ENABLE_M) begin : gen_divider
+        reg         division_s2;
+        wire        divider_busy;
+        wire        divider_result_valid;
+        wire [31:0] divider_result;
+
+        always @(posedge clock) begin
+          if (!reset_n || (clock_enable && flush_pipeline_s1)) division_s2 <= 1'b0;
+          else if (clock_enable) division_s2 <= writeback_mux_sel_s1 == `RVX_WB_MULDIV && funct3_s1[2] && !take_trap_s1;
+        end
+
+        rvx_core_divider rvx_core_divider_instance (
+            .clock          (clock),
+            .reset_n        (reset_n),
+            .start_s2       (division_s2 && !divider_busy && !divider_result_valid),
+            .consume_s2     (division_s2 && clock_enable),
+            .operation_s2   (funct3_s2[1:0]),
+            .dividend_s2    (rs1_data_s2),
+            .divisor_s2     (rs2_data_s2),
+            .busy_s2        (divider_busy),
+            .result_valid_s2(divider_result_valid),
+            .result_s2      (divider_result)
+        );
+
+        assign execution_stall_s2        = division_s2 && !divider_result_valid;
+        assign multiply_divide_output_s2 = division_s2 ? divider_result : multiplier_output_s2;
+      end
+      else begin : gen_no_divider
+        assign execution_stall_s2        = 1'b0;
+        assign multiply_divide_output_s2 = multiplier_output_s2;
+      end
     end
     else begin : gen_no_mdu
-      assign mdu_output_s2 = 32'h00000000;
+      assign multiply_divide_output_s2 = 32'h00000000;
+      assign execution_stall_s2        = 1'b0;
     end
   endgenerate
 
@@ -475,7 +519,10 @@ module rvx_core #(
   );
 
   rvx_core_csr_file #(
-      .ENABLE_C(ENABLE_C)
+
+      .ENABLE_C(ENABLE_C),
+      .ENABLE_M(ENABLE_M)
+
   ) rvx_core_csr_file_instance (
 
       // Global signals

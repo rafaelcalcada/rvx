@@ -31,11 +31,11 @@ module rvx_core_bus_controller_tb #(
   wire    [ 3:0] dbus_wstrobe;
 
   // Core interface
+  reg     [31:1] program_counter_31_1_s0;
   reg            flush_pipeline_s1;
   reg            load_s1;
   reg            misaligned_load_s1;
   reg            misaligned_store_s1;
-  reg     [31:1] program_counter_31_1_s0;
   reg            store_s1;
   reg     [31:0] store_data_s1;
   reg     [ 3:0] store_strobe_s1;
@@ -43,13 +43,16 @@ module rvx_core_bus_controller_tb #(
   reg     [31:2] target_address_31_2_s1;
   wire           clock_enable;
   wire    [31:0] instruction_s1;
+  reg            execution_stall_s2;
   wire    [31:0] memory_data_s2;
 
   // Test variables
   integer        error_count;
 
   rvx_core_bus_controller #(
+
       .ENABLE_C(ENABLE_C)
+
   ) rvx_core_bus_controller_instance (
 
       // Global signals
@@ -73,16 +76,17 @@ module rvx_core_bus_controller_tb #(
       .dbus_wstrobe  (dbus_wstrobe),
 
       // Inputs
+      .program_counter_31_1_s0(program_counter_31_1_s0),
       .flush_pipeline_s1      (flush_pipeline_s1),
       .load_s1                (load_s1),
       .misaligned_load_s1     (misaligned_load_s1),
       .misaligned_store_s1    (misaligned_store_s1),
-      .program_counter_31_1_s0(program_counter_31_1_s0),
       .store_s1               (store_s1),
       .store_data_s1          (store_data_s1),
       .store_strobe_s1        (store_strobe_s1),
       .take_trap_s1           (take_trap_s1),
       .target_address_31_2_s1 (target_address_31_2_s1),
+      .execution_stall_s2     (execution_stall_s2),
 
       // Outputs
       .clock_enable  (clock_enable),
@@ -142,6 +146,7 @@ module rvx_core_bus_controller_tb #(
     store_strobe_s1         = 4'b0000;
     take_trap_s1            = 1'b0;
     target_address_31_2_s1  = 30'h00000000;
+    execution_stall_s2      = 1'b0;
 
     $display("");
     $display("Testing instruction response before data response...");
@@ -345,8 +350,8 @@ module rvx_core_bus_controller_tb #(
       end
       @(negedge clock);
       program_counter_31_1_s0 = 31'h00000183;
-      dbus_rdata     = 32'hdeadbeef;
-      dbus_rresponse = 1'b1;
+      dbus_rdata              = 32'hdeadbeef;
+      dbus_rresponse          = 1'b1;
       #1;
       `RVX_ASSERT(clock_enable, "Pipeline did not resume when the data response arrived.")
       `RVX_ASSERT(instruction_s1 == 32'h002080b3, "Buffered split instruction was lost.")
@@ -356,10 +361,51 @@ module rvx_core_bus_controller_tb #(
       #1;
       @(negedge clock);
       program_counter_31_1_s0 = 31'h00000184;
-      dbus_rresponse = 1'b0;
+      dbus_rresponse          = 1'b0;
       #1;
       `RVX_ASSERT(clock_enable && instruction_s1 == 32'h00000085, "Buffered next instruction was lost.")
       `RVX_ASSERT(ibus_rrequest && ibus_address == 32'h00000308, "Fetch after the buffered word was incorrect.")
+
+      $display("");
+      $display("Testing split fetch during an execution stall...");
+      reset_controller();
+      program_counter_31_1_s0 = 31'h00000281;
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      execution_stall_s2 = 1'b1;
+      ibus_rdata         = 32'h0093aaaa;
+      ibus_rresponse     = 1'b1;
+      #1;
+      `RVX_ASSERT(!clock_enable && ibus_rrequest && ibus_address == 32'h00000504,
+                  "Split fetch did not start during execution stall.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      ibus_rdata = 32'h00851234;
+      #1;
+      `RVX_ASSERT(!clock_enable && !ibus_rrequest, "Completed split fetch was not held.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      ibus_rresponse = 1'b0;
+      repeat (3) begin
+        @(posedge clock);
+        #1;
+        `RVX_ASSERT(!clock_enable && !ibus_rrequest, "Split fetch was reissued during execution stall.")
+      end
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000283;
+      execution_stall_s2      = 1'b0;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_s1 == 32'h12340093, "Stalled split instruction was lost.")
+      `RVX_ASSERT(!ibus_rrequest, "Stalled split word was fetched again.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000284;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_s1 == 32'h00000085, "Reused compressed instruction was lost.")
 
       $display("");
       $display("Testing split fetch followed by a redirect...");
@@ -554,6 +600,32 @@ module rvx_core_bus_controller_tb #(
     dbus_wresponse = 1'b0;
     #1;
     `RVX_ASSERT(!clock_enable, "The next instruction request was not tracked after resume.")
+
+    $display("");
+    $display("Testing execution stall with an early instruction response...");
+    reset_controller();
+    program_counter_31_1_s0 = 31'h00000500;
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    execution_stall_s2 = 1'b1;
+    ibus_rdata         = 32'h1234abcd;
+    ibus_rresponse     = 1'b1;
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    ibus_rresponse = 1'b0;
+    repeat (3) begin
+      @(posedge clock);
+      #1;
+      `RVX_ASSERT(!clock_enable, "Execution stall did not hold the pipeline.")
+      `RVX_ASSERT(!ibus_rrequest, "Completed instruction request was reissued during execution stall.")
+    end
+    @(negedge clock);
+    execution_stall_s2 = 1'b0;
+    #1;
+    `RVX_ASSERT(clock_enable, "Pipeline did not resume after execution stall.")
+    `RVX_ASSERT(instruction_s1 == 32'h1234abcd, "Instruction response was lost during execution stall.")
 
     $display("");
     $display("Testbench result:");
