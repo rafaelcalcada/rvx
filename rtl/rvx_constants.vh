@@ -174,7 +174,7 @@
 `define RVX_WB_UPPER_IMM 3'b010
 `define RVX_WB_TARGET_ADDER 3'b011
 `define RVX_WB_CSR 3'b100
-`define RVX_WB_PC_PLUS_4 3'b101
+`define RVX_WB_RETURN_ADDRESS 3'b101
 `define RVX_WB_MDU 3'b110
 
 // Program Counter source selection

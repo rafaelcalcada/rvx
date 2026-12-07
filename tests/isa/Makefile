@@ -9,7 +9,7 @@ SIMULATOR ?= $(SIMULATOR_DIR)/build/rvx_simulator
 OBJCOPY ?= riscv32-unknown-elf-objcopy
 OUTPUT_DIR ?= test_output
 MAX_CYCLES ?= 500000
-EXTENSIONS ?= I,Zicsr,Zmmul,Sm
+EXTENSIONS ?= I,Zca,Zicsr,Zmmul,Sm
 BUNDLE_PATH ?= $(HOME)/.local/share/gem/bundle
 export BUNDLE_PATH
 
