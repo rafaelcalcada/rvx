@@ -120,6 +120,7 @@ module rvx_core #(
   reg         load_unsigned_s2;
   wire [31:0] memory_data_s2;
   wire [31:0] multiply_divide_output_s2;
+  reg  [31:0] program_counter_s2;
   reg  [31:0] return_address_s2;
   reg  [ 4:0] rd_address_s2;
   reg  [31:0] rs1_data_s2;
@@ -365,6 +366,7 @@ module rvx_core #(
       integer_file_write_request_s2 <= 1'b0;
       load_size_s2                  <= 2'b00;
       load_unsigned_s2              <= 1'b0;
+      program_counter_s2            <= 32'h00000000;
       return_address_s2             <= 32'h00000000;
       rd_address_s2                 <= 5'h00;
       rs1_data_s2                   <= 32'h00000000;
@@ -382,6 +384,7 @@ module rvx_core #(
       integer_file_write_request_s2 <= integer_file_write_request_s1;
       load_size_s2                  <= load_size_s1;
       load_unsigned_s2              <= load_unsigned_s1;
+      program_counter_s2            <= program_counter_s1;
       return_address_s2             <= program_counter_s1 + (compressed_s1 ? 32'd2 : 32'd4);
       rd_address_s2                 <= rd_address_s1;
       rs1_data_s2                   <= rs1_data_s1;
@@ -464,7 +467,9 @@ module rvx_core #(
         always @(posedge clock) begin
           if (!reset_n || (clock_enable && flush_pipeline_s1)) division_s2 <= 1'b0;
           else if (clock_enable) begin
-            if (divider_result_valid) division_s2 <= 1'b0;
+            if (divider_result_valid)
+              division_s2 <= program_counter_s1 != program_counter_s2 &&
+                             writeback_mux_sel_s1 == `RVX_WB_MULDIV && funct3_s1[2] && !take_trap_s1;
             else division_s2 <= writeback_mux_sel_s1 == `RVX_WB_MULDIV && funct3_s1[2] && !take_trap_s1;
           end
         end
