@@ -87,9 +87,15 @@ module rvx_core_bus_controller #(
   wire cross_start = ENABLE_C && !cross_wait && !flush_pipeline_s1 && prev_ibus_rrequest && ibus_racknowledge &&
       prev_ibus_address[1] && fetched_word[17:16] == 2'b11;
 
+  // The next instruction can start in the upper half of the word already
+  // returned for the current instruction. Fetch its second half in advance.
+  wire prefetch_cross = ENABLE_C && clock_enable && !flush_pipeline_s1 && prev_ibus_rrequest &&
+      ibus_racknowledge && program_counter_31_1_s0[1] && fetched_word[17:16] == 2'b11 &&
+      program_counter_31_1_s0[31:2] == prev_ibus_address[31:2] + (cross_wait ? 30'd1 : 30'd0);
+
   // When the next PC is in the second word, retain that response for the next
   // instruction instead of issuing another read for the same word.
-  wire reuse_split_word = ENABLE_C && cross_wait && clock_enable &&
+  wire reuse_split_word = ENABLE_C && cross_wait && clock_enable && !prefetch_cross &&
       program_counter_31_1_s0[31:2] == prev_ibus_address[31:2] + 30'd1;
 
   // Clear the first response when starting a split read, so a subsequent
@@ -143,7 +149,8 @@ module rvx_core_bus_controller #(
   // While stalled on a split fetch, hold the address of the second word.
   assign ibus_address = !reset_n ?
       32'h00000000 : ((cross_start | cross_wait) && !clock_enable ? {prev_ibus_address[31:2], 2'b00} + 32'd4 :
-                      (clock_enable ? {program_counter_31_1_s0[31:2], 2'b00} : {prev_ibus_address[31:2], 2'b00}));
+                      (clock_enable ? {program_counter_31_1_s0[31:2], 2'b00} + (prefetch_cross ? 32'd4 : 32'd0) :
+                       {prev_ibus_address[31:2], 2'b00}));
 
   assign ibus_rrequest = !reset_n ?
       1'b0 : (cross_start ? 1'b1 : (clock_enable ? !reuse_split_word : (prev_ibus_rrequest & ~ibus_racknowledge)));
@@ -157,13 +164,17 @@ module rvx_core_bus_controller #(
 
   // cross_wait remains set through any data-bus stall after the second response.
   always @(posedge clock) begin
-    if (!reset_n || clock_enable) begin
+    if (!reset_n) begin
       cross_wait     <= 1'b0;
       cross_halfword <= 16'b0;
     end
-    else if (cross_start) begin
+    else if (prefetch_cross || cross_start) begin
       cross_wait     <= 1'b1;
       cross_halfword <= fetched_word[31:16];
+    end
+    else if (clock_enable) begin
+      cross_wait     <= 1'b0;
+      cross_halfword <= 16'b0;
     end
   end
 

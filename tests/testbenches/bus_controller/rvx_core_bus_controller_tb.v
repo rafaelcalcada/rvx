@@ -225,6 +225,135 @@ module rvx_core_bus_controller_tb #(
 
     if (ENABLE_C) begin
       $display("");
+      $display("Testing sequential split-fetch prefetch...");
+      $display("------------------------------------------");
+
+      reset_controller();
+      program_counter_31_1_s0 = 31'h00000080;
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000081;
+      ibus_rdata              = 32'h00930085;
+      ibus_rresponse          = 1'b1;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_s1 == 32'h00930085, "First compressed instruction was not ready.")
+      `RVX_ASSERT(ibus_rrequest && ibus_address == 32'h00000104, "Split instruction was not prefetched.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000083;
+      ibus_rdata              = 32'h00851234;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_s1 == 32'h12340093, "Prefetched split instruction was not ready.")
+      `RVX_ASSERT(!ibus_rrequest, "The next instruction word was fetched again.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000084;
+      ibus_rresponse          = 1'b0;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_s1 == 32'h00000085, "Instruction after prefetch was lost.")
+
+      $display("");
+      $display("Testing prefetched split with delayed data response...");
+      $display("------------------------------------------------------");
+
+      reset_controller();
+      program_counter_31_1_s0 = 31'h00000180;
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000181;
+      ibus_rdata              = 32'h00930085;
+      ibus_rresponse          = 1'b1;
+      load_s1                 = 1'b1;
+      target_address_31_2_s1  = 30'h00000100;
+      #1;
+      `RVX_ASSERT(ibus_rrequest && ibus_address == 32'h00000304 && dbus_rrequest,
+                  "Prefetch and load were not issued together.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000183;
+      ibus_rdata              = 32'h00851234;
+      load_s1                 = 1'b0;
+      #1;
+      `RVX_ASSERT(!clock_enable && !ibus_rrequest, "Prefetched response was not held during the data stall.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      ibus_rresponse = 1'b0;
+      dbus_rresponse = 1'b1;
+      dbus_rdata     = 32'hcafebabe;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_s1 == 32'h12340093, "Prefetched instruction was lost during the stall.")
+      `RVX_ASSERT(memory_data_s2 == 32'hcafebabe && !ibus_rrequest, "Data or reused instruction word was lost.")
+
+      $display("");
+      $display("Testing prefetch after an execution stall...");
+      $display("--------------------------------------------");
+
+      reset_controller();
+      load_s1                 = 1'b0;
+      program_counter_31_1_s0 = 31'h00000280;
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000281;
+      ibus_rdata              = 32'h00930085;
+      ibus_rresponse          = 1'b1;
+      execution_stall_s2      = 1'b1;
+      #1;
+      `RVX_ASSERT(!clock_enable && !ibus_rrequest, "Prefetch started while the pipeline was stalled.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      ibus_rresponse     = 1'b0;
+      execution_stall_s2 = 1'b0;
+      #1;
+      `RVX_ASSERT(clock_enable && ibus_rrequest && ibus_address == 32'h00000504,
+                  "Buffered instruction did not trigger prefetch on resume.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000283;
+      ibus_rdata              = 32'h00851234;
+      ibus_rresponse          = 1'b1;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_s1 == 32'h12340093, "Prefetch after stall was incorrect.")
+
+      $display("");
+      $display("Testing redirect and flush around prefetch...");
+      $display("---------------------------------------------");
+
+      reset_controller();
+      program_counter_31_1_s0 = 31'h00000380;
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000480;
+      ibus_rdata              = 32'h00930085;
+      ibus_rresponse          = 1'b1;
+      #1;
+      `RVX_ASSERT(clock_enable && ibus_rrequest && ibus_address == 32'h00000900,
+                  "Redirect incorrectly prefetched the sequential instruction.")
+      program_counter_31_1_s0 = 31'h00000381;
+      #1;
+      `RVX_ASSERT(ibus_rrequest && ibus_address == 32'h00000704, "Split instruction was not prefetched.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      flush_pipeline_s1       = 1'b1;
+      program_counter_31_1_s0 = 31'h00000480;
+      ibus_rdata              = 32'h00851234;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_s1 == `RISCV_NOP_INSTRUCTION,
+                  "Flushed prefetched instruction was not replaced by a NOP.")
+      `RVX_ASSERT(ibus_rrequest && ibus_address == 32'h00000900, "Flush did not fetch the redirect target.")
+      flush_pipeline_s1 = 1'b0;
+
+      $display("");
       $display("Testing compressed instruction in the upper halfword...");
       $display("------------------------------------------------------");
 
@@ -289,13 +418,14 @@ module rvx_core_bus_controller_tb #(
       `RVX_ASSERT(clock_enable, "Pipeline did not resume after the second instruction word.")
       `RVX_ASSERT(instruction_s1 == 32'h12340093, "Split instruction was assembled incorrectly.")
       `RVX_ASSERT(memory_data_s2 == 32'h12345678, "Buffered load response was lost.")
-      `RVX_ASSERT(!ibus_rrequest, "The shared instruction word was fetched again.")
+      `RVX_ASSERT(ibus_rrequest && ibus_address == 32'h00000108, "Next split instruction was not prefetched.")
       @(posedge clock);
       #1;
-      `RVX_ASSERT(!clock_enable, "The next split instruction did not stall.")
-      `RVX_ASSERT(ibus_rrequest && ibus_address == 32'h00000108, "Next split did not fetch the following word.")
       @(negedge clock);
       ibus_rresponse = 1'b0;
+      #1;
+      `RVX_ASSERT(!clock_enable, "The next split instruction did not stall.")
+      `RVX_ASSERT(ibus_rrequest && ibus_address == 32'h00000108, "Prefetch was not held while waiting.")
       @(posedge clock);
       #1;
       @(negedge clock);
