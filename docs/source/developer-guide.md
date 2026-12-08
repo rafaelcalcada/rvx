@@ -119,6 +119,8 @@ project(${APP_NAME} LANGUAGES C ASM)
 
 set(RVX_RAM_SIZE_IN_BYTES 8192)
 set(RVX_MIN_FREE_SPACE_IN_BYTES 1024)
+set(RVX_ENABLE_C_EXTENSION FALSE)
+set(RVX_ENABLE_M_EXTENSION FALSE)
 set(RVX_ENABLE_ZMMUL_EXTENSION FALSE)
 set(RVX_DIR "${CMAKE_CURRENT_LIST_DIR}/rvx-sdk")
 find_package(RVX CONFIG REQUIRED)
@@ -136,6 +138,8 @@ The RVX settings specify the target hardware, memory requirements, and SDK locat
 | --- | --- |
 | `RVX_RAM_SIZE_IN_BYTES` | Available application RAM. This example assumes 8 KiB (8192 bytes). |
 | `RVX_MIN_FREE_SPACE_IN_BYTES` | Minimum amount of RAM that must remain free for runtime use, such as the stack. |
+| `RVX_ENABLE_C_EXTENSION` | Enables compressed instructions. Set this to `TRUE` only when the RVX hardware uses `ENABLE_C=1`. |
+| `RVX_ENABLE_M_EXTENSION` | Enables the integer multiplication and division instructions. Set this to `TRUE` only when the RVX hardware uses `ENABLE_M=1`; it takes precedence over Zmmul. |
 | `RVX_ENABLE_ZMMUL_EXTENSION` | Enables the use of hardware multiplication instructions. Enable it only if supported by your RVX implementation. |
 | `RVX_DIR` | Location of the RVX SDK's CMake package. |
 
