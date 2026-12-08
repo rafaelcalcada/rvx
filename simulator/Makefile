@@ -1,26 +1,36 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2020-2026 RVX Project Contributors
 
-REDIRECT = $(if $(findstring s,$(MAKEFLAGS)),> /dev/null 2>&1, )
-QUIET = $(if $(findstring s,$(MAKEFLAGS)),--log-level=NOTICE, )
+REDIRECT = $(if $(findstring s,$(firstword -$(MAKEFLAGS))),> /dev/null, )
+QUIET = $(if $(findstring s,$(firstword -$(MAKEFLAGS))),--log-level=NOTICE, )
 
-SIMULATOR_SOURCES := $(shell find include source -type f 2>/dev/null)
-RTL_SOURCES := $(shell find ../rtl -type f 2>/dev/null)
+BUILD_DIR ?= build
+OUTPUT_DIR ?= $(BUILD_DIR)
+ENABLE_C ?= ON
+ENABLE_M ?= ON
+ENABLE_ZMMUL ?= ON
 
-.PHONY: all install clean
+.PHONY: all build install clean
 
 all: build
 
-build: $(SIMULATOR_SOURCES) $(RTL_SOURCES)
-	test -d build || mkdir -p build
+build:
 	@echo "Building RVX Simulator..."
-	cmake -B build -DCMAKE_BUILD_TYPE=Release ${QUIET} ${REDIRECT}
-	cmake --build build -j$(nproc) ${REDIRECT}
+	cmake -S . -B "$(BUILD_DIR)" -DCMAKE_BUILD_TYPE=Release \
+		-DENABLE_C="$(ENABLE_C)" -DENABLE_M="$(ENABLE_M)" \
+		-DENABLE_ZMMUL="$(ENABLE_ZMMUL)" -DRVX_OUTPUT_DIR:STRING="$(OUTPUT_DIR)" ${QUIET} ${REDIRECT}
+	cmake --build "$(BUILD_DIR)" -j$$(nproc) ${REDIRECT}
 
 install: build
 	@echo "Installing RVX Simulator at ${HOME}/.local..."
-	cd build && cmake --install . --prefix ${HOME}/.local ${REDIRECT}
+	cmake --install "$(BUILD_DIR)" --prefix "${HOME}/.local" ${REDIRECT}
 
 clean:
-	-rm -rf build verilated
+	@if [ "$(BUILD_DIR)" = "build" ]; then \
+		rm -rf -- build verilated; \
+	elif [ -f "$(BUILD_DIR)/CMakeCache.txt" ]; then \
+		cmake --build "$(BUILD_DIR)" --target clean; \
+	else \
+		echo "No CMake build found in $(BUILD_DIR)" >&2; exit 1; \
+	fi
 	@echo "RVX Simulator build artifacts removed."
