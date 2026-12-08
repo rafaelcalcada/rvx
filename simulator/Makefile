@@ -27,6 +27,9 @@ install: build
 
 clean:
 	@if [ "$(BUILD_DIR)" = "build" ]; then \
+		if [ -f "$(BUILD_DIR)/CMakeCache.txt" ]; then \
+			cmake --build "$(BUILD_DIR)" --target clean; \
+		fi; \
 		rm -rf -- build verilated; \
 	elif [ -f "$(BUILD_DIR)/CMakeCache.txt" ]; then \
 		cmake --build "$(BUILD_DIR)" --target clean; \
