@@ -463,7 +463,10 @@ module rvx_core #(
 
         always @(posedge clock) begin
           if (!reset_n || (clock_enable && flush_pipeline_s1)) division_s2 <= 1'b0;
-          else if (clock_enable) division_s2 <= writeback_mux_sel_s1 == `RVX_WB_MULDIV && funct3_s1[2] && !take_trap_s1;
+          else if (clock_enable) begin
+            if (divider_result_valid) division_s2 <= 1'b0;
+            else division_s2 <= writeback_mux_sel_s1 == `RVX_WB_MULDIV && funct3_s1[2] && !take_trap_s1;
+          end
         end
 
         rvx_core_divider rvx_core_divider_instance (
