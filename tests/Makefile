@@ -14,6 +14,7 @@ all:
 	$(MAKE) -C testbenches/plic
 	$(MAKE) -C isa
 	$(MAKE) -C sdk
+	$(MAKE) -C coremark quick
 
 clean:
 	$(MAKE) -C testbenches/bus_controller clean
@@ -26,3 +27,4 @@ clean:
 	$(MAKE) -C testbenches/plic clean
 	$(MAKE) -C isa clean-all
 	$(MAKE) -C sdk clean-all
+	$(MAKE) -C coremark clean
