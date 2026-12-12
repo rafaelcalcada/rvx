@@ -1,32 +1,121 @@
 # Contributing to RVX
 
-You can contribute to RVX in two ways:
+Thank you for your interest in contributing to RVX! Contributions to the hardware, software, tests, and documentation are welcome.
 
-- **Opening a new issue**
+This guide describes how to report issues, set up the development environment, and submit changes to the project.
 
-  Open a [new issue] whenever you want to report a bug, an issue in the [docs] or request a change or new feature.
+## Reporting Issues
 
-- **Making a pull request**
+Use [GitHub Issues](https://github.com/rafaelcalcada/rvx/issues) to report bugs, suggest improvements, request new features, or report problems in the [documentation](https://rafaelcalcada.github.io/rvx/).
 
-  Help improve RVX by opening a pull request. All contributions are welcome!
+Before opening a new issue, check whether a similar issue already exists.
 
-  Here's a few tips for a good pull request:
+When reporting a bug, include the following information whenever applicable:
 
-    - Make small commits and give them a descriptive message. Avoid making a big commit that changes a lot of files.
+- A clear description of the problem.
+- Steps to reproduce the issue.
+- Expected and actual behavior.
+- The RVX version or commit hash.
+- Relevant hardware configuration, FPGA board, simulator, or toolchain version.
+- Relevant logs, waveforms, or code examples.
 
-      Sometimes changing a lot of files is unavoidable. If so, make sure that all the changes are related.
+For significant changes or new features, consider opening an issue before starting implementation to discuss the proposed approach.
 
-    - Make one pull request for each improvement, new feature or bug fix.
+## Development Environment
 
-    - Make sure your code conforms to [RVX Coding Standards](CODING_STANDARDS.md).
+The recommended way to develop RVX is to use the development container provided in the [`.devcontainer`](.devcontainer/) directory. It includes the tools needed to build, simulate, format, lint, and test the project.
 
-    - Make sure all tests pass before submitting your pull request.
+To set up the development environment:
 
-      To run the tests, run `make` from the `tests/` folder (from RVX development container).
+1. Install Git, Docker, Visual Studio Code, and the Dev Containers extension for Visual Studio Code.
+2. Fork the [RVX repository](https://github.com/rafaelcalcada/rvx) on GitHub.
+3. Clone your fork, including its submodules (replace `<username>` with your GitHub username):
 
-    - Don't forget to include test coverage for new features or bug fixes.
+   ```bash
+   git clone --recurse-submodules https://github.com/<username>/rvx.git
+   cd rvx
+   ```
 
-    - Update the documentation if necessary.
+4. Open the repository folder in Visual Studio Code.
+5. Open the Command Palette and run `Dev Containers: Reopen in Container`.
 
-[docs]: https://rafaelcalcada.github.io/rvx/
-[new issue]: https://github.com/rafaelcalcada/rvx/issues/new
+The development container is configured to format source files on save and provide Verilog linting through Verilator.
+
+If you have already cloned the repository without its submodules, or need to update them after switching branches, run the following command from the repository root:
+
+```bash
+git submodule update --init --recursive
+```
+
+## Contribution Workflow
+
+1. Create a new branch from an up-to-date `main` branch.
+2. Implement your changes following the [RVX Coding Standards](CODING_STANDARDS.md).
+3. Add or update tests and documentation as needed.
+4. Format and lint the modified source files and run the test suite.
+5. Commit your changes and push your branch to your fork.
+6. Open a pull request against the `main` branch of the RVX repository.
+
+Keep changes focused. Submit a separate pull request for each independent improvement, feature, or bug fix, and avoid unrelated modifications.
+
+## Coding Standards
+
+All code contributions must comply with the [RVX Coding Standards](CODING_STANDARDS.md), which define formatting rules, naming conventions, and implementation practices for hardware and software development.
+
+Use the formatting and linting tools specified in the coding standards. Before submitting a pull request, ensure that all modified source files have been formatted and linted as applicable.
+
+## Commit Messages
+
+Keep commits small, focused, and logically related. Write clear and descriptive commit messages in English, using the imperative mood.
+
+Examples:
+
+- `Fix SPI receive logic`
+- `Add UART loopback test`
+- `Improve GPIO register documentation`
+- `Refactor instruction decoder`
+
+A commit may modify multiple files when those changes are necessary to achieve a single purpose.
+
+## Testing
+
+All code changes must be tested before submitting a pull request. New features and bug fixes should include appropriate test coverage.
+
+To run the complete test suite, execute the following command from the repository root within the RVX development container:
+
+```bash
+make -C tests
+```
+
+The test suite includes hardware testbenches, RISC-V ISA tests, SDK tests, and a quick CoreMark run.
+
+Individual testbenches can also be run separately. For example, to run the GPIO testbench:
+
+```bash
+make -C tests/testbenches/gpio
+```
+
+When modifying hardware, test relevant configurations, boundary conditions, and corner cases. Include regression tests for bug fixes whenever practical.
+
+All existing tests must pass before submitting a pull request.
+
+## Pull Requests
+
+Provide a clear title and description explaining what has changed, why the changes are needed, and how they were validated. Reference related issues whenever applicable.
+
+Before submitting a pull request, ensure that:
+
+- [ ] The changes are focused and do not include unrelated modifications.
+- [ ] The code complies with the RVX Coding Standards.
+- [ ] All modified source files have been formatted and linted as applicable.
+- [ ] All existing tests pass.
+- [ ] Tests have been added or updated where applicable.
+- [ ] Documentation has been updated where applicable.
+
+Be responsive to review feedback and update your pull request as needed.
+
+## License
+
+RVX is distributed under the [MIT License](LICENSE.md). By contributing to RVX, you agree that your contributions may be distributed under the applicable license of the project or component being modified.
+
+Preserve existing copyright and license notices and respect the licensing requirements of any third-party material included in your contribution.
