@@ -1,13 +1,15 @@
 # Contributors
 
-This is the list of significant contributors to RVX in the order they started contributing.
+The RVX project is developed and improved through the contributions of its community.
 
-For the full list of contributors, see the revision history in source control.
+The following contributors are listed in the order of their first contribution:
 
-* Rafael Calcada - [github.com/rafaelcalcada](https://github.com/rafaelcalcada)  
-* Alexander Markov - [github.com/AlexxMarkov](https://github.com/AlexxMarkov)
-* Pierre-Alexandre Peyronnet - [github.com/VoltXd](https://github.com/VoltXd)
+- Rafael Calcada — [@rafaelcalcada](https://github.com/rafaelcalcada)
+- Alexander Markov — [@AlexxMarkov](https://github.com/AlexxMarkov)
+- Pierre-Alexandre Peyronnet — [@VoltXd](https://github.com/VoltXd)
 
-# How to Contribute
+For the complete list of contributors, see the [GitHub contributors page](https://github.com/rafaelcalcada/rvx/graphs/contributors?all=1).
 
-Check out our [CONTRIBUTING.md](CONTRIBUTING.md) guide and open a pull request!
+If you would like to contribute to RVX, please refer to our [Contribution Guidelines](CONTRIBUTING.md).
+
+Thank you to everyone who has contributed to the project!
