@@ -40,6 +40,7 @@ theme:
     features:
         - navigation.top
         - navigation.expand
+        - navigation.indexes
         - navigation.instant
         - navigation.instant.progress
         - content.code.copy
@@ -52,7 +53,8 @@ extra_css: [extra.css]
 plugins:
     - search
 docs_dir: source/
-copyright: Copyright (c) 2020-2026 RVX Project Contributors
+copyright: Copyright &copy; 2020-2026 RVX Project Contributors
 nav:
     - Home: 'index.md'
+    - Integration Guide: 'integration-guide.md'
     - Developer Guide: 'developer-guide.md'
