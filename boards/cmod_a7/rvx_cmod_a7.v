@@ -46,7 +46,7 @@ module rvx_cmod_a7 #(
 
   rvx #(
 
-      .RAM_SIZE_IN_BYTES(32768),
+      .RAM_SIZE_IN_BYTES(8192),
       .BOOT_IMAGE_PATH  ("rvx_hello_world_example.mem"),
       .GPIO_PIN_COUNT   (GPIO_PIN_COUNT)
 
