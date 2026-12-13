@@ -2,48 +2,25 @@
 
 <p align="center"><img src="images/rvx_logo.png" width="150"/></p>
 <p align="center"><strong>Open-Source RISC-V Microcontroller IP</strong></p>
-</br>
-<p align="center"><a href="https://github.com/rafaelcalcada/rvx/actions/workflows/tests.yml"><img src="https://github.com/rafaelcalcada/rvx/actions/workflows/tests.yml/badge.svg"></a></p>
 
 ### What Is RVX?
 
-RVX is a RISC-V microcontroller IP core designed to power a wide range of applications across fields such as IoT, robotics, and industrial automation.
+RVX is an open-source, configurable RISC-V microcontroller IP core written in Verilog and designed for integration into FPGA and ASIC designs.
 
-Written in Verilog and designed for integration into FPGA and ASIC designs, RVX combines a flexible and configurable hardware architecture with firmware and development tools to simplify and accelerate the development of embedded applications.
+It combines a 32-bit RISC-V processor, on-chip memory, peripherals, and a bootloader into a single hardware IP. Together with its software development kit (SDK) and development tools, RVX provides a complete platform for integrating embedded processing capabilities into custom hardware designs.
+
+RVX is suitable for a wide range of applications, including Internet of Things (IoT) devices, robotics, industrial automation, and embedded control systems.
 
 ### Features
 
-RVX combines a RISC-V 32-bit processor, on-chip memory, and commonly used peripherals into a single hardware IP, providing a foundation for embedded systems and custom SoCs. It supports bare-metal applications and FreeRTOS, and includes a [software development kit][1] (SDK) to simplify firmware development.
-
-- **Base ISA** — RISC-V RV32I (32-bit integer ISA).
-- **ISA Extensions** — Zicsr and optional Zmmul.
-- **Memory** — Configurable tightly-coupled RAM and bootloader ROM.
-- **Peripherals** — UART, SPI, I2C, GPIO, and timer controllers.
-- **Software** — Runs bare-metal and FreeRTOS applications.
-- **SDK** — Peripheral drivers, startup code, linker scripts, and CMake integration.
-
-### Architecture
-
-The diagram below illustrates the main hardware components of RVX and their interconnections.
-
-<p align="center"><img src="images/rvx_architecture.png" width="65%"/></p>
-
-### Getting Started
-
-The quickest way to get started with RVX is to implement it on an FPGA. RVX provides Vivado projects for the Arty A7 and Cmod A7 boards, which can also serve as a starting point for porting RVX to other FPGA platforms.
-
-To get RVX up and running on one of these boards, follow the steps below:
-
-1. **Open Vivado** and select **Tools > Run Tcl Script**.
-2. **Select the Tcl script** for your FPGA board:
-    - Arty A7-35T: [boards/arty_a7/create_project_arty_a7_35t.tcl](https://github.com/rafaelcalcada/rvx/blob/main/boards/arty_a7/create_project_arty_a7_35t.tcl)
-    - Arty A7-100T: [boards/arty_a7/create_project_arty_a7_100t.tcl](https://github.com/rafaelcalcada/rvx/blob/main/boards/arty_a7/create_project_arty_a7_100t.tcl)
-    - Cmod A7: [boards/cmod_a7/create_project_cmod_a7.tcl](https://github.com/rafaelcalcada/rvx/blob/main/boards/cmod_a7/create_project_cmod_a7.tcl)
-3. **Generate the bitstream** by clicking **Generate Bitstream** in Vivado.
-4. **Program the FPGA** by connecting your board to your computer and using Vivado's **Hardware Manager** to load the generated bitstream.
-5. **Run the example** by opening a serial terminal (such as PuTTY or PySerial) connected to your board's serial port, then pressing **BTN0**.
-
-The provided projects are configured to run the [Hello World](https://github.com/rafaelcalcada/rvx/blob/main/examples/hello_world) example. After pressing BTN0, you should see the **Hello World** message in your serial terminal.
+- **Processor** — RV32I with Zicsr and optional C, M, and Zmmul extensions.
+- **Memory** — Configurable tightly coupled RAM and internal bootloader ROM.
+- **Peripherals** — UART, SPI, I2C, timer, and 1 to 32 configurable GPIO pins.
+- **Boot** — Boot from external SPI flash or preinitialized RAM.
+- **Software** — Bare-metal and FreeRTOS application support.
+- **SDK** — Peripheral drivers, startup code, linker scripts, CMake integration, and boot image generation.
+- **Verification** — Automated hardware and software tests using Verilator and GitHub Actions.
+- **FPGA reference designs** — Digilent Arty A7-35T, Arty A7-100T, and Cmod A7.
 
 ### License
 

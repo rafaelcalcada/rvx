@@ -205,19 +205,11 @@ After making changes to your application's source code, simply run `cmake --buil
 
 ## Run the Application
 
-You have now built your first RVX application! The two boot images (`.bin` and `.mem`) support different ways of loading and running your application.
+Now that you have built your first RVX application and generated the boot images (`.bin` and `.mem`), you are ready to run it on an RVX hardware implementation.
 
-The `.bin` file is intended for programming an external SPI flash memory connected to RVX. At boot time, RVX loads the application from the SPI flash into RAM and executes it.
+The [Integration Guide](integration-guide.md) demonstrates how to integrate RVX into an FPGA design, load the application using the generated boot images, and receive the *Hello World* message on your computer through the UART interface.
 
-The `.mem` file can be used in FPGA implementations to preload RVX RAM with the application. Set the `BOOT_IMAGE_PATH` parameter of RVX top-level module to the path of the `.mem` image before generating the FPGA bitstream to embed the application in the bitstream. RVX will boot directly from RAM and execute the preloaded application as long as no SPI flash is connected.
-
-A serial terminal connected to RVX UART and configured for 9600 baud should display the following message when RVX is powered on:
-
-```text
-Hello World, RVX!
-```
-
-You can use this project as a starting point for your own applications and explore the [RVX examples][5] to learn how to work with other peripherals and features.
+You can also use this project as a starting point for your own applications and explore the [RVX examples][5] to learn how to work with other peripherals and features.
 
 </br>
 
