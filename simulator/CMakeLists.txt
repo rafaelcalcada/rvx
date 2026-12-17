@@ -11,6 +11,7 @@ project(rvx_simulator LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+option(ENABLE_E "Enable the E ISA" OFF)
 option(ENABLE_C "Enable the C extension" ON)
 option(ENABLE_M "Enable the M extension" ON)
 option(ENABLE_ZMMUL "Enable the Zmmul extension" ON)
@@ -21,7 +22,7 @@ if(RVX_OUTPUT_DIR)
     BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
 
-foreach(extension C M ZMMUL)
+foreach(extension E C M ZMMUL)
   if(ENABLE_${extension})
     set(VERILATOR_ENABLE_${extension} 1)
   else()
@@ -61,6 +62,7 @@ verilate(rvx_simulator
   TRACE_FST
   INCLUDE_DIRS ${VERILATOR_INCLUDE_DIRS}
   VERILATOR_ARGS
+    -GENABLE_E=${VERILATOR_ENABLE_E}
     -GENABLE_C=${VERILATOR_ENABLE_C}
     -GENABLE_M=${VERILATOR_ENABLE_M}
     -GENABLE_ZMMUL=${VERILATOR_ENABLE_ZMMUL}
