@@ -1,6 +1,13 @@
 # Base image
 FROM ubuntu:24.04
 
+ARG TARGETARCH
+
+RUN case "${TARGETARCH}" in \
+  amd64|arm64) ;; \
+  *) echo "Unsupported target architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+  esac
+
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=en_US.UTF-8
 ENV LC_ALL=en_US.UTF-8
@@ -30,9 +37,17 @@ RUN git clone https://github.com/verilator/verilator.git /tmp/verilator && \
   rm -rf /tmp/verilator
 
 # 4. Install Verible
-RUN curl -fsSL https://github.com/chipsalliance/verible/releases/download/v0.0-4051-g9fdb4057/verible-v0.0-4051-g9fdb4057-linux-static-x86_64.tar.gz | tar -xz -C /tmp && \
-  cp /tmp/verible-v0.0-4051-g9fdb4057/bin/* /usr/local/bin/ && \
-  rm -rf /tmp/verible-v0.0-4051-g9fdb4057
+RUN set -eux; \
+  case "${TARGETARCH}" in \
+  amd64) verible_arch=x86_64 ;; \
+  arm64) verible_arch=arm64 ;; \
+  esac; \
+  verible_version=v0.0-4318-g18044dc8; \
+  curl -fsSL "https://github.com/chipsalliance/verible/releases/download/${verible_version}/verible-${verible_version}-linux-static-${verible_arch}.tar.gz" -o /tmp/verible.tar.gz; \
+  tar -xzf /tmp/verible.tar.gz -C /tmp; \
+  cp "/tmp/verible-${verible_version}/bin/"* /usr/local/bin/; \
+  rm -rf "/tmp/verible-${verible_version}" /tmp/verible.tar.gz; \
+  verible-verilog-format --version
 
 # 5. Install the RISC-V GNU Toolchain
 RUN git clone https://github.com/riscv/riscv-gnu-toolchain /tmp/riscv-gnu-toolchain && \
@@ -55,7 +70,7 @@ RUN git clone https://github.com/universal-ctags/ctags.git /tmp/ctags && \
 RUN echo "PS1='\[\033[01;32m\]\u@\h \[\033[01;34m\]\w\[\033[01;33m\]\$(__git_ps1 \" (%s)\")\[\033[00m\] \$ '" >> /home/rvx/.bashrc
 
 # 8. Install the RISC-V Sail reference model used by ACT4 signature generation
-ARG SAIL_VERSION=0.16
+ARG SAIL_VERSION=0.17.1
 RUN set -eux; \
   archive="sail-riscv-$(uname)-$(arch).tar.gz"; \
   curl -fsSL "https://github.com/riscv/sail-riscv/releases/download/${SAIL_VERSION}/${archive}" \
