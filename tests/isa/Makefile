@@ -29,7 +29,7 @@ ACT_ELF_DIR := $(ACT_DIR)/$(ACT_WORKDIR)/$(ACT_CONFIG_NAME)/elfs
 
 .PHONY: all build run check-act4 clean clean-all test-e test-m test-zmmul
 
-all: run
+all: run test-e
 
 run: build
 	python3 run_tests.py \
