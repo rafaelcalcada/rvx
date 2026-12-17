@@ -3,7 +3,8 @@ name: RVX Tests
 on:
   push:
     branches:
-      - "**"   # run on every branch
+      - main
+  pull_request:
 
 jobs:
   run-tests:
