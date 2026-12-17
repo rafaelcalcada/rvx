@@ -64,7 +64,7 @@ test-zca:
 
 test-e: check-act4
 	python3 rvx-act-config/rv32e/prepare_rv32e_config.py "$(OUTPUT_DIR)/act-rv32e"
-	$(MAKE) -C $(SIMULATOR_DIR) -j$(nproc)
+	$(MAKE) -C $(SIMULATOR_DIR) -j$(nproc) ENABLE_E=ON
 	$(MAKE) -C "$(ACT_DIR)" \
 		--eval='.PHONY: rvx-e-elfs' \
 		--eval='rvx-e-elfs: tests ; $$(UV_RUN) python "$$(RVX_E_BUILDER)" "$$(RVX_E_CONFIG)" "$$(RVX_E_OVERLAY)" "$$(WORKDIR)" "$$(JOBS)" "$$(RVX_E_MANIFEST)"' \

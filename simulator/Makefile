@@ -6,7 +6,7 @@ QUIET = $(if $(findstring s,$(firstword -$(MAKEFLAGS))),--log-level=NOTICE, )
 
 BUILD_DIR ?= build
 OUTPUT_DIR ?= $(BUILD_DIR)
-ENABLE_E ?= ON
+ENABLE_E ?= OFF
 ENABLE_C ?= ON
 ENABLE_M ?= ON
 ENABLE_ZMMUL ?= ON
