@@ -5,6 +5,7 @@
 
 module rvx_core_csr_file #(
 
+    parameter ENABLE_E = 0,
     parameter ENABLE_C = 0,
     parameter ENABLE_M = 0
 
@@ -101,7 +102,7 @@ module rvx_core_csr_file #(
 
   assign exception_address_s1 = csr_mepc;
 
-  assign csr_misa = 32'h40100100 | (ENABLE_C ? 32'h00000004 : 32'h00000000) | (ENABLE_M ? 32'h00001000 : 32'h00000000);
+  assign csr_misa = 32'h40100000 | (ENABLE_E ? 32'h00000010 : 32'h00000100) | (ENABLE_C ? 32'h00000004 : 32'h00000000) | (ENABLE_M ? 32'h00001000 : 32'h00000000);
 
   assign csr_mstatus = {
     10'b0,

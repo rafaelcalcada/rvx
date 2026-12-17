@@ -546,6 +546,7 @@ module rvx_core #(
 
   rvx_core_csr_file #(
 
+      .ENABLE_E(ENABLE_E),
       .ENABLE_C(ENABLE_C),
       .ENABLE_M(ENABLE_M)
 
