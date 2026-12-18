@@ -6,6 +6,7 @@ QUIET = $(if $(findstring s,$(firstword -$(MAKEFLAGS))),--log-level=NOTICE, )
 
 BUILD_DIR ?= build
 OUTPUT_DIR ?= $(BUILD_DIR)
+ENABLE_E ?= OFF
 ENABLE_C ?= ON
 ENABLE_M ?= ON
 ENABLE_ZMMUL ?= ON
@@ -17,6 +18,7 @@ all: build
 build:
 	@echo "Building RVX Simulator..."
 	cmake -S . -B "$(BUILD_DIR)" -DCMAKE_BUILD_TYPE=Release \
+		-DENABLE_E="$(ENABLE_E)" \
 		-DENABLE_C="$(ENABLE_C)" -DENABLE_M="$(ENABLE_M)" \
 		-DENABLE_ZMMUL="$(ENABLE_ZMMUL)" -DRVX_OUTPUT_DIR:STRING="$(OUTPUT_DIR)" ${QUIET} ${REDIRECT}
 	cmake --build "$(BUILD_DIR)" -j$$(nproc) ${REDIRECT}

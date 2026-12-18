@@ -5,6 +5,7 @@
 
 module rvx_core #(
 
+    parameter ENABLE_E     = 0,
     parameter ENABLE_C     = 0,
     parameter ENABLE_M     = 0,
     parameter ENABLE_ZMMUL = 0
@@ -40,6 +41,11 @@ module rvx_core #(
     input wire [63:0] timer
 
 );
+
+  // Register file parameters
+  // ---------------------------------------------------------------------------
+
+  localparam INTEGER_FILE_ADDRESS_LENGTH = ENABLE_E ? 4 : 5;
 
   // Global signals
   // ---------------------------------------------------------------------------
@@ -87,10 +93,10 @@ module rvx_core #(
   wire        mret_s1;
   wire [31:0] next_program_counter_s1;
   reg  [31:0] program_counter_s1;
-  wire [ 4:0] rd_address_s1;
-  wire [ 4:0] rs1_address_s1;
+  wire [INTEGER_FILE_ADDRESS_LENGTH-1:0] rd_address_s1;
+  wire [INTEGER_FILE_ADDRESS_LENGTH-1:0] rs1_address_s1;
   wire [31:0] rs1_data_s1;
-  wire [ 4:0] rs2_address_s1;
+  wire [INTEGER_FILE_ADDRESS_LENGTH-1:0] rs2_address_s1;
   wire [31:0] rs2_data_s1;
   wire        store_s1;
   wire [31:0] store_data_s1;
@@ -121,7 +127,7 @@ module rvx_core #(
   wire [31:0] memory_data_s2;
   wire [31:0] multiply_divide_output_s2;
   reg  [31:0] return_address_s2;
-  reg  [ 4:0] rd_address_s2;
+  reg  [INTEGER_FILE_ADDRESS_LENGTH-1:0] rd_address_s2;
   reg  [31:0] rs1_data_s2;
   reg  [31:0] rs2_data_s2;
   reg  [31:0] target_address_s2;
@@ -219,9 +225,9 @@ module rvx_core #(
 
   assign csr_address_s1 = instruction_s1[31:20];
   assign funct3_s1      = instruction_s1[14:12];
-  assign rd_address_s1  = instruction_s1[11:7];
-  assign rs1_address_s1 = instruction_s1[19:15];
-  assign rs2_address_s1 = instruction_s1[24:20];
+  assign rd_address_s1  = instruction_s1[INTEGER_FILE_ADDRESS_LENGTH-1+7:7];
+  assign rs1_address_s1 = instruction_s1[INTEGER_FILE_ADDRESS_LENGTH-1+15:15];
+  assign rs2_address_s1 = instruction_s1[INTEGER_FILE_ADDRESS_LENGTH-1+20:20];
 
   rvx_core_address_gen #(
       .ENABLE_C(ENABLE_C)
@@ -260,6 +266,7 @@ module rvx_core #(
 
   rvx_core_decoder #(
 
+      .ENABLE_E    (ENABLE_E),
       .ENABLE_M    (ENABLE_M),
       .ENABLE_ZMMUL(ENABLE_ZMMUL)
 
@@ -366,7 +373,7 @@ module rvx_core #(
       load_size_s2                  <= 2'b00;
       load_unsigned_s2              <= 1'b0;
       return_address_s2             <= 32'h00000000;
-      rd_address_s2                 <= 5'h00;
+      rd_address_s2                 <= {INTEGER_FILE_ADDRESS_LENGTH{1'b0}};
       rs1_data_s2                   <= 32'h00000000;
       rs2_data_s2                   <= 32'h00000000;
       target_address_s2             <= 32'h00000000;
@@ -511,7 +518,11 @@ module rvx_core #(
   // Integer and CSR Register files
   // ---------------------------------------------------------------------------
 
-  rvx_core_integer_file rvx_core_integer_file_instance (
+  rvx_core_integer_file #(
+
+      .ENABLE_E(ENABLE_E)
+
+  ) rvx_core_integer_file_instance (
 
       // Global signals
       .clock       (clock),
@@ -535,6 +546,7 @@ module rvx_core #(
 
   rvx_core_csr_file #(
 
+      .ENABLE_E(ENABLE_E),
       .ENABLE_C(ENABLE_C),
       .ENABLE_M(ENABLE_M)
 

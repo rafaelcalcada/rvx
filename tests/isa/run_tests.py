@@ -30,6 +30,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--simulator", default="../../simulator/build/rvx_simulator")
     parser.add_argument("--objcopy", default="riscv32-unknown-elf-objcopy")
     parser.add_argument("--elf-dir", type=Path, required=True, help="ACT4 output directory containing test ELFs")
+    parser.add_argument("--elf-manifest", type=Path, help="file listing selected ELF paths relative to --elf-dir")
     parser.add_argument("--output-dir", type=Path, default=Path("test_output"))
     parser.add_argument("--max-cycles", type=int, default=500000)
     parser.add_argument("--tohost-address", type=parse_address, default=0x200FF0)
@@ -49,7 +50,22 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: ACT4 ELF directory not found: {args.elf_dir}", file=sys.stderr)
         return 2
 
-    elf_files = sorted(args.elf_dir.rglob("*.elf"))
+    if args.elf_manifest:
+        try:
+            paths = [Path(line) for line in args.elf_manifest.read_text().splitlines() if line]
+        except OSError as exc:
+            print(f"ERROR: cannot read ELF manifest: {exc}", file=sys.stderr)
+            return 2
+        if any(path.is_absolute() or ".." in path.parts or path.suffix != ".elf" for path in paths):
+            print(f"ERROR: invalid path in ELF manifest: {args.elf_manifest}", file=sys.stderr)
+            return 2
+        elf_files = [args.elf_dir / path for path in paths]
+        missing = [path for path in elf_files if not path.is_file()]
+        if missing:
+            print(f"ERROR: selected ELF not found: {missing[0]}", file=sys.stderr)
+            return 2
+    else:
+        elf_files = sorted(args.elf_dir.rglob("*.elf"))
     if not elf_files:
         print(f"ERROR: no ACT4 test ELFs found in {args.elf_dir}", file=sys.stderr)
         return 1

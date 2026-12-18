@@ -12,6 +12,9 @@ module rvx #(
     // Number of GPIO pins
     parameter GPIO_PIN_COUNT = 1,
 
+    // Enable/disable the E ISA
+    parameter ENABLE_E = 0,
+
     // Enable/disable the C extension
     parameter ENABLE_C = 0,
 
@@ -136,6 +139,7 @@ module rvx #(
 
   rvx_core #(
 
+      .ENABLE_E    (ENABLE_E),
       .ENABLE_C    (ENABLE_C),
       .ENABLE_M    (ENABLE_M),
       .ENABLE_ZMMUL(ENABLE_ZMMUL)
@@ -259,7 +263,11 @@ module rvx #(
 
   );
 
-  rvx_bootloader_rom rvx_rom0 (
+  rvx_bootloader_rom #(
+
+      .ENABLE_E(ENABLE_E)
+
+  ) rvx_rom0 (
 
       // Global signals
       .clock  (clock),
