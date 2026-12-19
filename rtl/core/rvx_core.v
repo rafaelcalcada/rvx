@@ -51,6 +51,7 @@ module rvx_core #(
   // ---------------------------------------------------------------------------
 
   wire        clock_enable;
+  wire        clock_gated;
 
   // Pipeline stage 1 signals
   // ---------------------------------------------------------------------------
@@ -106,6 +107,7 @@ module rvx_core #(
   wire [31:0] target_address_s1;
   wire        target_address_sel_s1;
   wire [31:0] trap_handler_address_s1;
+  wire        wfi_s1;
   wire [ 2:0] writeback_mux_sel_s1;
 
   // Pipeline stage 2 signals
@@ -134,6 +136,18 @@ module rvx_core #(
   reg  [ 2:0] writeback_mux_sel_s2;
   reg  [31:0] writeback_output_s2;
 
+  // WFI clock gating
+  // ---------------------------------------------------------------------------
+
+  rvx_core_wfi_clock_gating rvx_core_wfi_clock_gating_instance (
+      .clock          (clock),
+      .reset_n        (reset_n),
+      .wfi_s1         (wfi_s1),
+      .irq            (irq_external | irq_software | irq_timer),
+
+      .clock_gated    (clock_gated)
+  );
+
   // Bus controller
   // ---------------------------------------------------------------------------
 
@@ -142,7 +156,7 @@ module rvx_core #(
   ) rvx_core_bus_controller_instance (
 
       // Global signals
-      .clock  (clock),
+      .clock  (clock_gated),
       .reset_n(reset_n),
 
       // Instruction bus interface
@@ -197,7 +211,7 @@ module rvx_core #(
 
   );
 
-  always @(posedge clock) begin : pipeline_s0_to_s1_registers
+  always @(posedge clock_gated) begin : pipeline_s0_to_s1_registers
     if (!reset_n) begin
       program_counter_s1 <= 32'h00000000;
     end
@@ -295,14 +309,15 @@ module rvx_core #(
       .mret_s1                      (mret_s1),
       .store_s1                     (store_s1),
       .target_address_sel_s1        (target_address_sel_s1),
-      .writeback_mux_sel_s1         (writeback_mux_sel_s1)
+      .writeback_mux_sel_s1         (writeback_mux_sel_s1),
+      .wfi_s1                       (wfi_s1)
 
   );
 
   rvx_core_state rvx_core_state_instance (
 
       // Global signals
-      .clock       (clock),
+      .clock       (clock_gated),
       .clock_enable(clock_enable),
       .reset_n     (reset_n),
 
@@ -361,7 +376,7 @@ module rvx_core #(
 
   );
 
-  always @(posedge clock) begin : pipeline_s1_to_s2_registers
+  always @(posedge clock_gated) begin : pipeline_s1_to_s2_registers
     if (!reset_n | (clock_enable & flush_pipeline_s1)) begin
       alu_2nd_operand_sel_s2        <= 1'b0;
       alu_operation_code_s2         <= 4'b0000;
@@ -448,7 +463,7 @@ module rvx_core #(
     if (ENABLE_ZMMUL || ENABLE_M) begin : gen_rvx_core_multiplier
       reg  [ 2:0] funct3_s2;
       wire [31:0] multiplier_output_s2;
-      always @(posedge clock) begin : funct3_s2_register
+      always @(posedge clock_gated) begin : funct3_s2_register
         if (!reset_n | (clock_enable & flush_pipeline_s1)) begin
           funct3_s2 <= 3'b000;
         end
@@ -469,7 +484,7 @@ module rvx_core #(
         wire        divider_result_valid;
         wire [31:0] divider_result;
 
-        always @(posedge clock) begin
+        always @(posedge clock_gated) begin
           if (!reset_n | (clock_enable & flush_pipeline_s1)) begin
             program_counter_s2 <= 32'h00000000;
           end
@@ -478,7 +493,7 @@ module rvx_core #(
           end
         end
 
-        always @(posedge clock) begin
+        always @(posedge clock_gated) begin
           if (!reset_n || (clock_enable && flush_pipeline_s1)) division_s2 <= 1'b0;
           else if (clock_enable) begin
             if (divider_result_valid)
@@ -489,7 +504,7 @@ module rvx_core #(
         end
 
         rvx_core_divider rvx_core_divider_instance (
-            .clock          (clock),
+            .clock          (clock_gated),
             .reset_n        (reset_n),
             .start_s2       (division_s2 && !divider_busy && !divider_result_valid),
             .consume_s2     (division_s2 && clock_enable),
@@ -525,7 +540,7 @@ module rvx_core #(
   ) rvx_core_integer_file_instance (
 
       // Global signals
-      .clock       (clock),
+      .clock       (clock_gated),
       .clock_enable(clock_enable),
       .reset_n     (reset_n),
 
@@ -553,7 +568,7 @@ module rvx_core #(
   ) rvx_core_csr_file_instance (
 
       // Global signals
-      .clock       (clock),
+      .clock       (clock_gated),
       .clock_enable(clock_enable),
       .reset_n     (reset_n),
 
