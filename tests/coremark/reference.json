@@ -1,4 +1,28 @@
 {
+  "rv32e_zicsr": {
+    "ticks": 8795722,
+    "coremark_per_mhz": "1.13"
+  },
+  "rv32ec_zicsr": {
+    "ticks": 8869357,
+    "coremark_per_mhz": "1.12"
+  },
+  "rv32em_zicsr": {
+    "ticks": 2964162,
+    "coremark_per_mhz": "3.37"
+  },
+  "rv32e_zicsr_zmmul": {
+    "ticks": 2964162,
+    "coremark_per_mhz": "3.37"
+  },
+  "rv32ec_zicsr_zmmul": {
+    "ticks": 3074476,
+    "coremark_per_mhz": "3.25"
+  },
+  "rv32emc_zicsr": {
+    "ticks": 3074476,
+    "coremark_per_mhz": "3.25"
+  },
   "rv32i_zicsr": {
     "ticks": 7289041,
     "coremark_per_mhz": "1.37"

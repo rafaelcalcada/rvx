@@ -33,7 +33,7 @@ function(create_coremark_target TARGET_NAME RUN_DEFINE)
   target_compile_options(${TARGET_NAME} PRIVATE -O2)
   target_compile_definitions(${TARGET_NAME} PRIVATE
     ITERATIONS=${COREMARK_ITERATIONS}
-    "COMPILER_FLAGS=\"-O2 -march=${RVX_ARCH} -mabi=ilp32\""
+    "COMPILER_FLAGS=\"-O2 -march=${RVX_ARCH} -mabi=${RVX_ABI}\""
     ${RUN_DEFINE}=1
   )
   target_link_libraries(${TARGET_NAME} PRIVATE rvx_sdk)

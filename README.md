@@ -17,7 +17,7 @@ RVX is suitable for a wide range of applications, including Internet of Things (
 
 ### Features
 
-- **Processor** — RV32I with Zicsr and optional C, M, and Zmmul extensions.
+- **Processor** — RV32I or RV32E with Zicsr and optional C, M, and Zmmul extensions.
 - **Memory** — Configurable tightly coupled RAM and internal bootloader ROM.
 - **Peripherals** — UART, SPI, I2C, timer, and 1 to 32 configurable GPIO pins.
 - **Boot** — Boot from external SPI flash or preinitialized RAM.
@@ -38,16 +38,16 @@ At reset, the internal bootloader checks for a boot image in external SPI flash.
 
 The table below shows CoreMark performance for the supported RISC-V instruction set configurations.
 
-| ISA configuration | CoreMark/MHz |
-| --- | ---: |
-| `rv32i_zicsr` | 1.37 |
-| `rv32ic_zicsr` | 1.35 |
-| `rv32i_zicsr_zmmul` | 3.49 |
-| `rv32ic_zicsr_zmmul` | 3.40 |
-| `rv32im_zicsr` | 3.49 |
-| `rv32imc_zicsr` | 3.40 |
+| Configuration | RV32I CoreMark/MHz | RV32E CoreMark/MHz |
+| --- | ---: | ---: |
+| Base | 1.37 (`rv32i_zicsr`) | 1.13 (`rv32e_zicsr`) |
+| Compressed | 1.35 (`rv32ic_zicsr`) | 1.12 (`rv32ec_zicsr`) |
+| Zmmul | 3.49 (`rv32i_zicsr_zmmul`) | 3.37 (`rv32e_zicsr_zmmul`) |
+| Compressed + Zmmul | 3.40 (`rv32ic_zicsr_zmmul`) | 3.25 (`rv32ec_zicsr_zmmul`) |
+| M | 3.49 (`rv32im_zicsr`) | 3.37 (`rv32em_zicsr`) |
+| Compressed + M | 3.40 (`rv32imc_zicsr`) | 3.25 (`rv32emc_zicsr`) |
 
-Benchmark configuration: 64 KiB of firmware memory, 12 MHz system clock, and the RISC-V GNU Toolchain with `-O2 -mabi=ilp32` and the corresponding `-march` option.
+Benchmark configuration: 64 KiB of firmware memory, 12 MHz system clock, and the RISC-V GNU Toolchain with `-O2` and the corresponding `-march` option. RV32I builds use `-mabi=ilp32`; RV32E builds use `-mabi=ilp32e`.
 
 To reproduce the results from the RVX development environment:
 

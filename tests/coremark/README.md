@@ -40,13 +40,16 @@ Benchmark builds and logs are stored in `tests/coremark/build/<mode>/<isa>/`.
 ## Configuration
 
 Each run uses 64 KiB firmware memory, a 12 MHz clock, a 12 Mbaud UART, and
-`-O2 -mabi=ilp32` with the matching `-march`:
+`-O2` with the matching `-march` and ABI:
 
+- `rv32e_zicsr`, `rv32ec_zicsr`, `rv32em_zicsr`
+- `rv32e_zicsr_zmmul`, `rv32ec_zicsr_zmmul`, `rv32emc_zicsr` (`ilp32e`)
 - `rv32i_zicsr`, `rv32ic_zicsr`
 - `rv32i_zicsr_zmmul`, `rv32ic_zicsr_zmmul`
 - `rv32im_zicsr`, `rv32imc_zicsr`
 
 The M extension includes Zmmul, so it is not listed separately when M is enabled.
+E configurations use the reduced-register `ilp32e` ABI.
 
 ## Upstream
 
