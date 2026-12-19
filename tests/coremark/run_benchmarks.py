@@ -28,14 +28,20 @@ EXPECTED_CRCS = {
     "performance": ("0xe9f5", "0xe714", "0x1fd7", "0x8e3a"),
     "validation": ("0x18f2", "0xe3c1", "0x0747", "0x8d84"),
 }
-# Architecture and simulator extension switches: C, M, Zmmul.
+# Architecture and simulator extension switches: E, C, M, Zmmul.
 CONFIGURATIONS = (
-    ("rv32i_zicsr", False, False, False),
-    ("rv32ic_zicsr", True, False, False),
-    ("rv32i_zicsr_zmmul", False, False, True),
-    ("rv32ic_zicsr_zmmul", True, False, True),
-    ("rv32im_zicsr", False, True, False),
-    ("rv32imc_zicsr", True, True, False),
+    ("rv32e_zicsr", True, False, False, False),
+    ("rv32ec_zicsr", True, True, False, False),
+    ("rv32em_zicsr", True, False, True, False),
+    ("rv32e_zicsr_zmmul", True, False, False, True),
+    ("rv32ec_zicsr_zmmul", True, True, False, True),
+    ("rv32emc_zicsr", True, True, True, False),
+    ("rv32i_zicsr", False, False, False, False),
+    ("rv32ic_zicsr", False, True, False, False),
+    ("rv32i_zicsr_zmmul", False, False, False, True),
+    ("rv32ic_zicsr_zmmul", False, True, False, True),
+    ("rv32im_zicsr", False, False, True, False),
+    ("rv32imc_zicsr", False, True, True, False),
 )
 
 
@@ -88,7 +94,7 @@ def run_configuration(config, mode):
     Return the architecture and performance run's ticks and CoreMark/MHz;
     the validation run is checked but does not contribute to the score.
     """
-    arch, enable_c, enable_m, enable_zmmul = config
+    arch, enable_e, enable_c, enable_m, enable_zmmul = config
     directory = BUILD / mode / arch
     firmware = directory / "firmware"
     simulator = directory / "simulator"
@@ -109,6 +115,7 @@ def run_configuration(config, mode):
         [
             "cmake", "-S", str(SIMULATOR), "-B", str(simulator),
             "-DCMAKE_BUILD_TYPE=Release",
+            f"-DENABLE_E={'ON' if enable_e else 'OFF'}",
             f"-DENABLE_C={'ON' if enable_c else 'OFF'}",
             f"-DENABLE_M={'ON' if enable_m else 'OFF'}",
             f"-DENABLE_ZMMUL={'ON' if enable_zmmul else 'OFF'}",
