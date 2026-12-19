@@ -31,7 +31,10 @@ You will start the development container in [Build the Application](#build-the-a
 
 If you prefer to work directly on your machine, follow the build instructions in the [RISC-V GNU Toolchain repository][2]. When configuring the toolchain:
 
-- Use `--with-arch=rv32i` and `--with-abi=ilp32` to match RVX's 32-bit base integer instruction set and application binary interface (ABI).
+- Use `--with-arch=rv32i` and `--with-abi=ilp32` for the default RV32I target.
+- To build runtime libraries for both RV32I and RV32E, configure with
+  `--with-multilib-generator="rv32i-ilp32--;rv32e-ilp32e--"`. RV32E uses the
+  `ilp32e` ABI.
 - Build the bare-metal toolchain with the Newlib C library.
 - Add the toolchain's `bin` directory to your `PATH`.
 
