@@ -52,9 +52,13 @@ RUN set -eux; \
 # 5. Install the RISC-V GNU Toolchain
 RUN git clone https://github.com/riscv/riscv-gnu-toolchain /tmp/riscv-gnu-toolchain && \
   cd /tmp/riscv-gnu-toolchain && \
-  ./configure --with-arch=rv32i --with-abi=ilp32 --prefix=/usr/local && \
-  make -j$(nproc) && make install && \
+  ./configure --with-arch=rv32i --with-abi=ilp32 --prefix=/usr/local \
+  --with-multilib-generator="rv32i-ilp32--;rv32e-ilp32e--" && \
+  make && make install && \
   rm -rf /tmp/riscv-gnu-toolchain
+
+# Confirm the RV32E multilib was built alongside the default RV32I libraries.
+RUN riscv32-unknown-elf-gcc --print-multi-lib | grep -q 'ilp32e'
 
 # ACT4 requires GCC 15 or newer.
 RUN version="$(riscv32-unknown-elf-gcc -dumpversion)" && \
