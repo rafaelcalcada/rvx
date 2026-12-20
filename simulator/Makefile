@@ -53,6 +53,6 @@ clean:
 			echo "Refusing to remove '$(BUILD_DIR)': CMake cache does not match this build" >&2; exit 1; \
 		fi; \
 	fi; \
-	rm -rf -- "$(BUILD_DIR)" verilated; \
+	rm -rf -- "$(BUILD_DIR)"; \
 	rm -f -- "$(OUTPUT_DIR)/rvx_simulator"; \
 	echo "RVX Simulator build artifacts removed."
