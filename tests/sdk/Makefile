@@ -4,29 +4,36 @@
 REDIRECT = $(if $(findstring s,$(MAKEFLAGS)),> /dev/null 2>&1, )
 QUIET = $(if $(findstring s,$(MAKEFLAGS)),--log-level=NOTICE, )
 
-.PHONY: all run clean clean-all simulator
+.PHONY: all tests run clean clean-all simulator \
+	tests-rv32i tests-rv32e simulator-rv32i simulator-rv32e run-rv32i run-rv32e
 
 # The path below assumes this Makefile will be run from tests/sdk/
 RVX_SIMULATOR_PATH = ../../simulator/
 
-all: simulator tests run
+all: run
 
-tests:
-	test -d build || mkdir -p build
-	cmake -B build --toolchain ../../sdk/RVXToolchain.cmake -DCMAKE_BUILD_TYPE=Debug ${QUIET} ${REDIRECT}
-	cmake --build build -j$(nproc) ${REDIRECT}
+tests: tests-rv32i tests-rv32e
 
-run:
-	@test -f ${RVX_SIMULATOR_PATH}/build/rvx_simulator || { echo "rvx_simulator not found. Run 'make simulator' first."; exit 1; }
-	@test -f build/rvx_sdk_tests.mem || { echo "rvx_sdk_tests.mem not found. Run 'make tests' to build the tests first."; exit 1; }
-	${RVX_SIMULATOR_PATH}/build/rvx_simulator build/rvx_sdk_tests.mem --max-cycles=10000000
+tests-rv32i tests-rv32e: tests-%:
+	cmake -S . -B build/$* --toolchain ../../sdk/RVXToolchain.cmake \
+		-DCMAKE_BUILD_TYPE=Debug -DRVX_ENABLE_E_EXTENSION=$(if $(filter rv32e,$*),ON,OFF) ${QUIET} ${REDIRECT}
+	cmake --build build/$* -j$$(nproc) ${REDIRECT}
 
-simulator:
-	$(MAKE) -C ${RVX_SIMULATOR_PATH} -j$(nproc)
+run: run-rv32i run-rv32e
+
+run-rv32i run-rv32e: run-%: tests-% simulator-%
+	@echo "Running RVX SDK tests for $*..."
+	build/simulator-$*/rvx_simulator build/$*/rvx_sdk_tests.mem --max-cycles=10000000
+
+simulator: simulator-rv32i simulator-rv32e
+
+simulator-rv32i simulator-rv32e: simulator-%:
+	$(MAKE) -C ${RVX_SIMULATOR_PATH} \
+		BUILD_DIR="$(abspath build/simulator-$*)" \
+		ENABLE_E=$(if $(filter rv32e,$*),ON,OFF)
 
 clean:
 	rm -rf build
 	@echo "RVX SDK test artifacts removed."
 
 clean-all: clean
-	$(MAKE) -C ${RVX_SIMULATOR_PATH} clean

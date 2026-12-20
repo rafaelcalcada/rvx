@@ -16,7 +16,7 @@ ENABLE_ZMMUL ?= ON
 all: build
 
 build:
-	@echo "Building RVX Simulator..."
+	@echo "Building RVX Simulator with extensions: E=$(ENABLE_E) C=$(ENABLE_C) M=$(ENABLE_M) ZMMUL=$(ENABLE_ZMMUL)..."
 	cmake -S . -B "$(BUILD_DIR)" -DCMAKE_BUILD_TYPE=Release \
 		-DENABLE_E="$(ENABLE_E)" \
 		-DENABLE_C="$(ENABLE_C)" -DENABLE_M="$(ENABLE_M)" \
