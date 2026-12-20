@@ -21,7 +21,7 @@ BOOTLOADER_DISASM := $(BUILD_DIR)/rvx_bootloader.disasm
 BOOTLOADER_ROM_VERILOG := $(BUILD_DIR)/rvx_bootloader.v
 
 CFLAGS := \
-	-O3 \
+	-Os \
 	-DNDEBUG \
 	-Wall \
 	-Wextra \
@@ -38,8 +38,8 @@ CFLAGS := \
 LDFLAGS := \
 	-Wl,--gc-sections \
 	-mstrict-align \
-	-march=rv32i_zicsr \
-	-mabi=ilp32 \
+	-march=rv32e_zicsr \
+	-mabi=ilp32e \
 	-Wl,--no-warn-rwx-segments \
 	-nostartfiles \
 	-Trvx_bootloader.ld
@@ -47,6 +47,9 @@ LDFLAGS := \
 all: build
 
 build: $(BOOTLOADER_ELF) $(BOOTLOADER_DISASM) $(BOOTLOADER_ROM_VERILOG)
+	@if grep -Eq '(^|[^[:alnum:]_])sp([^[:alnum:]_]|$$)' $(BOOTLOADER_DISASM); then \
+		echo "ERROR: Bootloader uses the stack pointer." >&2; exit 1; \
+	fi
 	@echo "Bootloader build completed:"
 	@echo "  - ELF: $(BOOTLOADER_ELF)"
 	@echo "  - Disassembly: $(BOOTLOADER_DISASM)"
