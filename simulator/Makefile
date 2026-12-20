@@ -28,14 +28,13 @@ install: build
 	cmake --install "$(BUILD_DIR)" --prefix "${HOME}/.local" ${REDIRECT}
 
 clean:
-	@if [ "$(BUILD_DIR)" = "build" ]; then \
-		if [ -f "$(BUILD_DIR)/CMakeCache.txt" ]; then \
-			cmake --build "$(BUILD_DIR)" --target clean; \
-		fi; \
-		rm -rf -- build verilated; \
-	elif [ -f "$(BUILD_DIR)/CMakeCache.txt" ]; then \
-		cmake --build "$(BUILD_DIR)" --target clean; \
-	else \
-		echo "No CMake build found in $(BUILD_DIR)" >&2; exit 1; \
-	fi
+	@if [ -z "$(BUILD_DIR)" ] || [ -z "$(OUTPUT_DIR)" ]; then \
+		echo "BUILD_DIR and OUTPUT_DIR must not be empty" >&2; exit 1; \
+	fi; \
+	abs=$$(realpath -m -- "$(BUILD_DIR)"); \
+	case "$$(pwd)/" in "$$abs"/*) \
+		echo "Refusing to remove '$(BUILD_DIR)': it contains the simulator directory" >&2; exit 1;; \
+	esac
+	rm -rf -- "$(BUILD_DIR)" verilated
+	rm -f -- "$(OUTPUT_DIR)/rvx_simulator"
 	@echo "RVX Simulator build artifacts removed."

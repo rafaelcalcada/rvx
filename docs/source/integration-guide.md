@@ -34,6 +34,7 @@ module my_top (
         .RAM_SIZE_IN_BYTES (8192),
         .BOOT_IMAGE_PATH   ("rvx_hello_world.mem"),
         .GPIO_PIN_COUNT    (1),
+        .ENABLE_E          (0),
         .ENABLE_C          (0),
         .ENABLE_M          (0),
         .ENABLE_ZMMUL      (0)
@@ -65,11 +66,12 @@ The parameters of the `rvx` module allow you to customize the hardware at synthe
 | `RAM_SIZE_IN_BYTES` | `8192` | Size of the internal RAM in bytes (8 KiB by default). |
 | `BOOT_IMAGE_PATH` | `""` | Path to a `.mem` file used to initialize RAM during simulation or FPGA configuration. An empty string disables initialization from a file. |
 | `GPIO_PIN_COUNT` | `1` | Number of general-purpose input/output (GPIO) pins, from 1 to 32. |
+| `ENABLE_E` | `0` | Set to `1` to enable the RISC-V E base ISA, which provides 16 general-purpose registers instead of 32, and uses the `ilp32e` ABI. |
 | `ENABLE_C` | `0` | Set to `1` to enable the RISC-V compressed instruction extension, which can reduce application code size. |
 | `ENABLE_M` | `0` | Set to `1` to enable integer multiplication, division, and remainder instructions in hardware. |
 | `ENABLE_ZMMUL` | `0` | Set to `1` to enable integer multiplication without a hardware divider. |
 
-RVX always implements the base 32-bit RISC-V integer instruction set (RV32I) and the Zicsr extension for accessing control and status registers. The C, M, and Zmmul extensions are optional. If `ENABLE_M` is set to `1`, multiplication is available regardless of the value of `ENABLE_ZMMUL`.
+RVX uses RV32I by default. Set `ENABLE_E=1` to use RV32E instead. Both configurations include Zicsr for access to control and status registers. C, M, and Zmmul are optional. With `ENABLE_M=1`, hardware multiplication is available regardless of the value of `ENABLE_ZMMUL`.
 
 Choose a positive RAM size that is a multiple of four bytes and fits the available memory resources of your target device. RAM starts at address `0x00001000` and must not extend into the peripheral address space, which begins at `0x40000000`. For the first implementation, keep the 8 KiB configuration shown above.
 
