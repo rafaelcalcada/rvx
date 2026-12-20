@@ -31,8 +31,8 @@ CFLAGS := \
 	-fno-builtin \
 	-ffunction-sections \
 	-fdata-sections \
-	-march=rv32i_zicsr \
-	-mabi=ilp32 \
+	-march=rv32e_zicsr \
+	-mabi=ilp32e \
 	-mno-relax
 
 LDFLAGS := \
