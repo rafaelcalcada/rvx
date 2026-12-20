@@ -34,9 +34,9 @@ void rvx_interrupt_handler(uint32_t interrupt_cause)
     const uint8_t source_id = rvx_plic_claim_source(RVX_PLIC0);
     if (source_id == RVX_PLIC0_SOURCE_UART0)
       rvx_uart0_interrupt_handler();
-    if (source_id == RVX_PLIC0_SOURCE_TIMER0)
-      rvx_timer0_interrupt_handler();
   }
+  else if (interrupt_cause == RVX_CAUSE_TIMER_IRQ_M)
+    rvx_timer0_interrupt_handler();
 }
 
 int main(void)
@@ -44,9 +44,7 @@ int main(void)
   rvx_init(&rvx_setup);
 
   rvx_plic_enable_source(RVX_PLIC0, RVX_PLIC0_SOURCE_UART0);
-  rvx_plic_enable_source(RVX_PLIC0, RVX_PLIC0_SOURCE_TIMER0);
   rvx_plic_set_priority(RVX_PLIC0, RVX_PLIC0_SOURCE_UART0, RVX_PLIC_MAX_PRIORITY);
-  rvx_plic_set_priority(RVX_PLIC0, RVX_PLIC0_SOURCE_TIMER0, RVX_PLIC_MAX_PRIORITY);
 
   const bool all_tests_passed = rvx_test_run_suites(rvx_sdk_test_suites, rvx_sdk_test_suite_count);
 
