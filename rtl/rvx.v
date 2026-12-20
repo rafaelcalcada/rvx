@@ -446,7 +446,7 @@ module rvx #(
       .write_response(dbus_peripheral_wresponse[DBUS_PLIC_REGION_INDEX]),
 
       // Interrupt request lines
-      .plic_sources({14'b0, timer0_irq, uart0_irq}),
+      .plic_sources({15'b0, uart0_irq}),
 
       // External interrupt request
       .plic_irq(plic0_irq)
