@@ -13,7 +13,7 @@ RVX is suitable for a wide range of applications, including Internet of Things (
 
 ### Features
 
-- **Processor** — RV32I with Zicsr and optional C, M, and Zmmul extensions.
+- **Processor** — RV32I or RV32E with Zicsr and optional C, M, and Zmmul extensions.
 - **Memory** — Configurable tightly coupled RAM and internal bootloader ROM.
 - **Peripherals** — UART, SPI, I2C, timer, and 1 to 32 configurable GPIO pins.
 - **Boot** — Boot from external SPI flash or preinitialized RAM.
