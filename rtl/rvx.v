@@ -263,11 +263,7 @@ module rvx #(
 
   );
 
-  rvx_bootloader_rom #(
-
-      .ENABLE_E(ENABLE_E)
-
-  ) rvx_rom0 (
+  rvx_bootloader_rom rvx_rom0 (
 
       // Global signals
       .clock  (clock),
