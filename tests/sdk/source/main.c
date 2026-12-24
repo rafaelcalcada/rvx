@@ -9,6 +9,7 @@ extern const RvxTestSuiteDescriptor rvx_sdk_gpio_test_suite;
 extern const RvxTestSuiteDescriptor rvx_sdk_i2c_test_suite;
 extern const RvxTestSuiteDescriptor rvx_sdk_spi_test_suite;
 extern const RvxTestSuiteDescriptor rvx_sdk_timer_test_suite;
+extern const RvxTestSuiteDescriptor rvx_sdk_software_irq_test_suite;
 
 static const RvxTestSuiteDescriptor *const rvx_sdk_test_suites[] = {
     &rvx_sdk_uart_test_suite,
@@ -16,6 +17,7 @@ static const RvxTestSuiteDescriptor *const rvx_sdk_test_suites[] = {
     &rvx_sdk_i2c_test_suite,
     &rvx_sdk_spi_test_suite,
     &rvx_sdk_timer_test_suite,
+    &rvx_sdk_software_irq_test_suite,
 };
 
 static const size_t rvx_sdk_test_suite_count = RVX_ARRAY_SIZE(rvx_sdk_test_suites);

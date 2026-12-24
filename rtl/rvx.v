@@ -67,7 +67,8 @@ module rvx #(
   localparam DBUS_SPI_REGION_INDEX = 4;
   localparam DBUS_I2C_REGION_INDEX = 5;
   localparam DBUS_PLIC_REGION_INDEX = 6;
-  localparam DBUS_NUM_PERIPHERALS = 7;
+  localparam DBUS_SOFTWARE_IRQ_REGION_INDEX = 7;
+  localparam DBUS_NUM_PERIPHERALS = 8;
 
   localparam [31:0] DBUS_RAM_BASE_ADDRESS = 32'h00001000;
   localparam [31:0] DBUS_RAM_REGION_SIZE = RAM_SIZE_IN_BYTES;
@@ -89,6 +90,9 @@ module rvx #(
 
   localparam [31:0] DBUS_PLIC_BASE_ADDRESS = 32'h40005000;
   localparam [31:0] DBUS_PLIC_REGION_SIZE = 128;
+
+  localparam [31:0] DBUS_SOFTWARE_IRQ_BASE_ADDRESS = 32'h40006000;
+  localparam [31:0] DBUS_SOFTWARE_IRQ_REGION_SIZE = 4;
 
   // Instruction Bus signals (read-only)
   // ---------------------------------------------------------------------------
@@ -127,6 +131,7 @@ module rvx #(
 
   wire                               plic0_irq;
   wire                               timer0_irq;
+  wire                               software_irq;
   wire                               uart0_irq;
 
   // Timer 0 output
@@ -169,7 +174,7 @@ module rvx #(
       // Interrupt requests
       .irq_external(plic0_irq),
       .irq_timer   (timer0_irq),
-      .irq_software(1'b0),
+      .irq_software(software_irq),
 
       // Memory-mapped timer
       .timer(timer0)
@@ -180,6 +185,7 @@ module rvx #(
 
       .NUM_PERIPHERALS(DBUS_NUM_PERIPHERALS),
       .BASE_ADDRESSES({
+        DBUS_SOFTWARE_IRQ_BASE_ADDRESS,
         DBUS_PLIC_BASE_ADDRESS,
         DBUS_I2C_BASE_ADDRESS,
         DBUS_SPI_BASE_ADDRESS,
@@ -189,6 +195,7 @@ module rvx #(
         DBUS_RAM_BASE_ADDRESS
       }),
       .REGION_SIZES({
+        DBUS_SOFTWARE_IRQ_REGION_SIZE,
         DBUS_PLIC_REGION_SIZE,
         DBUS_I2C_REGION_SIZE,
         DBUS_SPI_REGION_SIZE,
@@ -450,6 +457,25 @@ module rvx #(
 
       // External interrupt request
       .plic_irq(plic0_irq)
+
+  );
+
+  rvx_software_irq rvx_software_irq0 (
+
+      // Global signals
+      .clock  (clock),
+      .reset_n(reset_n),
+
+      // Register read/write
+      .read_data     (dbus_peripheral_rdata[32*DBUS_SOFTWARE_IRQ_REGION_INDEX+:32]),
+      .read_request  (dbus_peripheral_rrequest[DBUS_SOFTWARE_IRQ_REGION_INDEX]),
+      .read_response (dbus_peripheral_rresponse[DBUS_SOFTWARE_IRQ_REGION_INDEX]),
+      .write_data    (dbus_peripheral_wdata[0]),
+      .write_strobe  (dbus_peripheral_wstrobe[0]),
+      .write_request (dbus_peripheral_wrequest[DBUS_SOFTWARE_IRQ_REGION_INDEX]),
+      .write_response(dbus_peripheral_wresponse[DBUS_SOFTWARE_IRQ_REGION_INDEX]),
+
+      .software_irq(software_irq)
 
   );
 
