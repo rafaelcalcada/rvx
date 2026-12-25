@@ -255,6 +255,8 @@ int main(int argc, char *argv[])
       }
 
       successful_completion = write_data == 0x00000000 || write_data == 0x00000001;
+      if (!successful_completion)
+        logger.error("Program signaled failure (tohost value 0x{:08x}, exit code {}).", write_data, write_data >> 1);
       break;
     }
   }

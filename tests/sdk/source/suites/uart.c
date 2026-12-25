@@ -36,6 +36,9 @@ static void transfer_byte_interrupt(RvxTestSuite *suite, uint8_t tx_byte);
 /// @brief Interrupt handler for UART0.
 void rvx_uart0_interrupt_handler(void)
 {
+  // The PLIC latches requests, so a request raised while polling may still be pending after the byte was read.
+  if (!rvx_uart_rx_ready(RVX_UART0))
+    return;
   uart_received_byte = rvx_uart_read(RVX_UART0);
   uart_received_byte_flag = true;
 }
