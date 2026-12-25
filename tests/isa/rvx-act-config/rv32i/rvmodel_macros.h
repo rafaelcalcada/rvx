@@ -96,17 +96,17 @@
 
 #define RVMODEL_TIMER_INT_SOON_DELAY 5000
 
-#define RVMODEL_PLIC_BASE_ADDRESS 0x40005000
+#define RVMODEL_PLIC_BASE_ADDRESS 0x0C000000
 #define RVMODEL_UART_BASE_ADDRESS 0x40000000
 #define RVMODEL_UART_BAUD_ADDRESS 0x4000000C
-#define SIG_ADDRESS (0xC000000 + 0x4)
+#define SIG_ADDRESS (0x10000000 + 0x4)
 
 #define RVMODEL_SET_MEXT_INT(_R1, _R2)        \
   li _R1, 1;                                   \
   li _R2, (RVMODEL_PLIC_BASE_ADDRESS + 4);     \
   sw _R1, 0(_R2);                              \
   li _R1, 2;                                   \
-  li _R2, (RVMODEL_PLIC_BASE_ADDRESS + 0x40); \
+  li _R2, (RVMODEL_PLIC_BASE_ADDRESS + 0x2000); \
   sw _R1, 0(_R2);                              \
   li _R1, 16;                                  \
   li _R2, RVMODEL_UART_BAUD_ADDRESS;           \
@@ -118,7 +118,10 @@
 
 #define RVMODEL_CLR_MEXT_INT(_R1, _R2)        \
   li _R2, RVMODEL_UART_BASE_ADDRESS + 4;       \
-  lw _R1, 0(_R2); /* Reading RX data clears UART IRQ and PLIC MEIP. */
+  lw _R1, 0(_R2); /* Reading RX data clears the UART IRQ. */ \
+  li _R2, (RVMODEL_PLIC_BASE_ADDRESS + 0x200004); \
+  lw _R1, 0(_R2); /* Claim clears the PLIC pending bit and MEIP. */ \
+  sw _R1, 0(_R2); /* Complete re-arms the PLIC gateway. */
 
 ##### Supervisor Interrupts #####
 
@@ -146,7 +149,7 @@
 ##### Guest External Interrupts #####
 
 // hgeip bits 1 to GEILEN (sail.json extensions.H.geilen) are set through the simple interrupt generator
-#define SIG_GUEST_ADDRESS  (0xC000000 + 0x8)
+#define SIG_GUEST_ADDRESS  (0x10000000 + 0x8)
 #define RVMODEL_SET_GUEST_EXT_INT(_GEI, _R1, _R2)        \
   li _R1, (1 << 31);               \
   or _R1, _R1, _GEI;               \

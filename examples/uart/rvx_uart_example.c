@@ -20,6 +20,8 @@ void rvx_interrupt_handler(const uint32_t interrupt_cause)
       // Echo it back
       rvx_uart_write(RVX_UART0, rx_data);
     }
+    // Signal completion so the PLIC can forward new requests from this source
+    rvx_plic_complete_source(RVX_PLIC0, source_id);
   }
 }
 

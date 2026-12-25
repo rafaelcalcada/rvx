@@ -303,7 +303,8 @@
       }
     },
     // ACT requires these reference-only devices to generate interrupt
-    // signatures. Their addresses are outside RVX's implemented MMIO map.
+    // signatures. Their addresses are outside RVX's implemented MMIO map
+    // (the simple interrupt generator must not overlap the PLIC at 0x0C000000).
     "clint": {
       "supported": true,
       "base": 33554432,
@@ -311,7 +312,7 @@
     },
     "simple_interrupt_generator": {
       "supported": true,
-      "base": 201326592
+      "base": 268435456
     },
     "clock_frequency": 1000000000,
     "instructions_per_tick": 2,

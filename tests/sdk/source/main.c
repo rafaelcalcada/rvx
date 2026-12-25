@@ -36,6 +36,7 @@ void rvx_interrupt_handler(uint32_t interrupt_cause)
     const uint8_t source_id = rvx_plic_claim_source(RVX_PLIC0);
     if (source_id == RVX_PLIC0_SOURCE_UART0)
       rvx_uart0_interrupt_handler();
+    rvx_plic_complete_source(RVX_PLIC0, source_id);
   }
   else if (interrupt_cause == RVX_CAUSE_TIMER_IRQ_M)
     rvx_timer0_interrupt_handler();
@@ -55,8 +56,9 @@ int main(void)
   else
     rvx_uart_print(RVX_UART0, "\nERROR: Some RVX SDK tests failed. Check the test output for details.\n\n");
 
+  // The simulator follows the riscv-tests tohost convention: 1 means pass, (code << 1) | 1 with code != 0 means fail.
   volatile uint32_t *const simulator_status = (volatile uint32_t *)0x00000000;
-  *simulator_status = all_tests_passed ? 0U : 1U;
+  *simulator_status = all_tests_passed ? 1U : ((1U << 1) | 1U);
 
   return all_tests_passed ? 0 : 1;
 }

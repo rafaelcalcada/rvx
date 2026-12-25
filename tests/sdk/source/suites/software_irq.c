@@ -34,7 +34,11 @@ static __attribute__((interrupt("machine"), aligned(4))) void software_irq_test_
     RVX_CSR_WRITE(RVX_CSR_MIE_ADDR, 0U);
 
   if (cause == RVX_CAUSE_EXTERNAL_IRQ_M)
+  {
+    const uint8_t source_id = rvx_plic_claim_source(RVX_PLIC0);
     (void)rvx_uart_read(RVX_UART0);
+    rvx_plic_complete_source(RVX_PLIC0, source_id);
+  }
   else if (cause == RVX_CAUSE_SOFTWARE_IRQ_M && !(index == 0 && leave_pending_on_first_trap))
     RVX_MSIP_REGISTER = 0U;
   else if (cause == RVX_CAUSE_TIMER_IRQ_M)
