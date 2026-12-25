@@ -12,7 +12,7 @@ void rvx_interrupt_handler(const uint32_t interrupt_cause)
   if (interrupt_cause == RVX_CAUSE_EXTERNAL_IRQ_M)
   {
     uint32_t source_id = rvx_plic_claim_source(RVX_PLIC0);
-    if (source_id == RVX_PLIC0_SOURCE_UART0)
+    if (source_id == RVX_PLIC0_SOURCE_UART0 && rvx_uart_rx_ready(RVX_UART0))
     {
       // Read received byte from UART
       char rx_data = rvx_uart_read(RVX_UART0);
