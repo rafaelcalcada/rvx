@@ -30,7 +30,7 @@ RVX is suitable for a wide range of applications, including Internet of Things (
 
 RVX uses separate instruction and data interconnects to connect the processor to on-chip memory and memory-mapped peripherals. The amount of RAM, number of GPIO pins, and optional RISC-V extensions can be configured at synthesis time.
 
-<p align="center"><img src="docs/source/images/rvx_architecture.png" width="75%" alt="RVX hardware architecture"/></p>
+<p align="center"><img src="docs/source/images/rvx_architecture.svg" width="90%" alt="RVX hardware architecture"/></p>
 
 At reset, the internal bootloader checks for a boot image in external SPI flash. If a valid image is found, the application is copied to RAM and executed. Otherwise, the bootloader checks for a preloaded RAM image. Applications execute from internal RAM in both cases.
 

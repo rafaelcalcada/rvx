@@ -25,8 +25,8 @@ markdown_extensions:
     - pymdownx.tasklist:
         custom_checkbox: true
     - pymdownx.emoji:
-        emoji_index: !!python/name:pymdownx.emoji.twemoji
-        emoji_generator: !!python/name:pymdownx.emoji.to_svg
+        emoji_index: !!python/name:zensical.extensions.emoji.twemoji
+        emoji_generator: !!python/name:zensical.extensions.emoji.to_svg
 theme:
     variant: modern
     font:
@@ -39,7 +39,6 @@ theme:
       primary: white
     features:
         - navigation.top
-        - navigation.expand
         - navigation.indexes
         - navigation.instant
         - navigation.instant.progress
@@ -58,3 +57,4 @@ nav:
     - Home: 'index.md'
     - Integration Guide: 'integration-guide.md'
     - Developer Guide: 'developer-guide.md'
+    - Hardware Reference: 'hardware-reference.md'

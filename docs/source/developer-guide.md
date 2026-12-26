@@ -1,3 +1,5 @@
+# RVX Developer Guide
+
 ## Introduction
 
 This guide walks you through the development of your first application for RVX. You will set up a development environment, create a simple *Hello World* application in C, and build it using the [RVX Software Development Kit (SDK)][1].

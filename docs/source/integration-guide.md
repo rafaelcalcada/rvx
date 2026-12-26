@@ -1,8 +1,10 @@
+# RVX Integration Guide
+
 ## Introduction
 
-RVX is a microcontroller IP core designed for integration into FPGA and ASIC designs. This guide demonstrates how to incorporate RVX into a hardware project, configure its features, and connect its peripheral interfaces.
+This guide demonstrates how to integrate RVX into an existing FPGA or ASIC design, configure its features, and connect its peripheral interfaces.
 
-To illustrate the integration process, we will start with a simple FPGA design that runs a *Hello World* application and sends a message over UART. We will then explore how to extend the design with additional peripherals, boot from an external SPI flash memory, and adapt RVX for ASIC implementation.
+To illustrate the integration process, we will develop a simple FPGA design that runs a *Hello World* application and sends a message over UART. We will then explore how to extend the design with additional peripherals, boot from external SPI flash, and adapt RVX for ASIC implementation.
 
 ## Add the Source Files
 
@@ -24,13 +26,16 @@ Once the source files have been added to your project, instantiate the `rvx` mod
 
 ```verilog title="my_top.v"
 module my_top (
+
     input  wire clock,
     input  wire reset_n,
     input  wire uart_rx,
     output wire uart_tx
+
 );
 
     rvx #(
+
         .RAM_SIZE_IN_BYTES (8192),
         .BOOT_IMAGE_PATH   ("rvx_hello_world.mem"),
         .GPIO_PIN_COUNT    (1),
@@ -38,7 +43,9 @@ module my_top (
         .ENABLE_C          (0),
         .ENABLE_M          (0),
         .ENABLE_ZMMUL      (0)
+
     ) rvx_instance (
+
         .clock              (clock),
         .reset_n            (reset_n),
         .uart_rx            (uart_rx),
@@ -54,34 +61,19 @@ module my_top (
         .i2c_scl_input      (1'b1),
         .i2c_sda_output     (),
         .i2c_scl_output     ()
+
     );
 
 endmodule
 ```
 
-The parameters of the `rvx` module allow you to customize the hardware at synthesis time. The table below describes the available parameters and their default values. The instantiation above uses these defaults, except for `BOOT_IMAGE_PATH`.
-
-| Parameter | Default | Description |
-| --- | --- | --- |
-| `RAM_SIZE_IN_BYTES` | `8192` | Size of the internal RAM in bytes (8 KiB by default). |
-| `BOOT_IMAGE_PATH` | `""` | Path to a `.mem` file used to initialize RAM during simulation or FPGA configuration. An empty string disables initialization from a file. |
-| `GPIO_PIN_COUNT` | `1` | Number of general-purpose input/output (GPIO) pins, from 1 to 32. |
-| `ENABLE_E` | `0` | Set to `1` to enable the RISC-V E base ISA, which provides 16 general-purpose registers instead of 32, and uses the `ilp32e` ABI. |
-| `ENABLE_C` | `0` | Set to `1` to enable the RISC-V compressed instruction extension, which can reduce application code size. |
-| `ENABLE_M` | `0` | Set to `1` to enable integer multiplication, division, and remainder instructions in hardware. |
-| `ENABLE_ZMMUL` | `0` | Set to `1` to enable integer multiplication without a hardware divider. |
-
-RVX uses RV32I by default. Set `ENABLE_E=1` to use RV32E instead. Both configurations include Zicsr for access to control and status registers. C, M, and Zmmul are optional. With `ENABLE_M=1`, hardware multiplication is available regardless of the value of `ENABLE_ZMMUL`.
-
-Choose a positive RAM size that is a multiple of four bytes and fits the available memory resources of your target device. RAM starts at address `0x00001000` and must not extend into the peripheral address space, which begins at `0x40000000`. For the first implementation, keep the 8 KiB configuration shown above.
+The parameters of the `rvx` module allow you to customize the hardware at synthesis time. See [Configuration Parameters](hardware-reference.md#configuration-parameters) for the available parameters and their default values. The instantiation above uses these defaults, except for `BOOT_IMAGE_PATH`.
 
 Unused peripheral inputs are tied to defined logic levels, while unused outputs are left unconnected. Additional peripheral connections are covered in [Extend the Design](#extend-the-design).
 
-The amount of RAM and the enabled instruction set extensions also determine how the software must be built. With the hardware configuration established, we can now prepare an application that matches it.
-
 ## Build the Application
 
-To test the design, build the *Hello World* application described in the [Developer Guide][3]. The *Hello World* application is configured for the same hardware configuration used in the instantiation template above: 8 KiB of RAM and no optional ISA extensions. Therefore, you can build the application without changing its configuration.
+To test the design, build the *Hello World* application described in the [Developer Guide][3]. Its default settings match the hardware shown above: 8 KiB of RAM, RV32I, and no optional ISA extensions. If you change the RAM size, base ISA, or enabled extensions, update the corresponding [SDK build settings](developer-guide.md#define-the-build-configuration) to match before building the application.
 
 The application assumes a system clock frequency of 12 MHz and configures the UART for 9600 baud. If your hardware operates at a different frequency, update `clock_frequency` in the application before building it. This setting must reflect the actual hardware clock frequency.
 
@@ -93,8 +85,6 @@ The build produces two boot images:
 | `rvx_hello_world.bin` | Contains the boot image to be programmed into an external SPI flash memory. |
 
 For this example, use the `.mem` file specified by `BOOT_IMAGE_PATH`. Add it to your hardware project or adjust the parameter to point to its location, so that your simulation and synthesis tools can find it. Preloading RAM allows RVX to run the application without an external boot device.
-
-If you later change the RAM size or enable optional ISA extensions, update the corresponding SDK settings and rebuild the application to match the new hardware configuration.
 
 ## Connect the I/O Signals
 
@@ -233,14 +223,6 @@ Set `BOOT_IMAGE_PATH` to an empty string and program the application's `.bin` fi
 The bootloader is stored in the internal read-only memory (ROM) and runs automatically after reset. It checks SPI flash first for an RVX boot image. If it finds one, it copies the application into RAM, starting at address `0x00001000`, and jumps to the application's entry point. Otherwise, it checks for a preloaded RAM image. This is why the initial example works without an external flash device, and why a valid flash image takes precedence over a preloaded one.
 
 Use a boot image built for the configured RAM size and instruction set. The processor executes the application from RAM, not directly from SPI flash.
-
-### Connect Custom Hardware
-
-You do not need to modify RVX to communicate with other logic in your design. For example, GPIO outputs can control a hardware accelerator, while GPIO inputs can report its status to the application. Serial interfaces can also be used to exchange data with other modules.
-
-If your application needs to access custom registers directly through memory addresses, you can extend the internal data interconnect. This is an advanced modification rather than a requirement for integrating RVX.
-
-The [RTL source files][4] contain the implementation of the internal bus and its peripherals. The `rvx.v` top-level module defines the connections and address regions, and [`rvx_constants.vh`][5] defines register addresses. Use the existing peripherals as examples of how to connect a device and respond to bus requests.
 
 ## Integrate RVX into an ASIC
 
