@@ -22,6 +22,8 @@ module rvx_core_csr_file #(
     input wire        ecall_s1,
     input wire [31:0] instruction_s1,
     input wire        illegal_instruction_s1,
+    input wire        instruction_access_fault_s1,
+    input wire [31:0] instruction_fault_address_s1,
     input wire        irq_external_s1,
     input wire        irq_software_s1,
     input wire        irq_timer_s1,
@@ -39,7 +41,11 @@ module rvx_core_csr_file #(
     input wire [ 2:0] csr_operation_s2,
     input wire        csr_write_request_s2,
     input wire [ 4:0] immediate_4_0_s2,
+    input wire        load_access_fault_s2,
+    input wire [31:0] program_counter_s2,
     input wire [31:0] rs1_data_s2,
+    input wire        store_access_fault_s2,
+    input wire [31:0] target_address_s2,
 
     // Data output
     output reg [31:0] csr_data_out_s2,
@@ -86,6 +92,9 @@ module rvx_core_csr_file #(
   reg  [63:0] csr_mcycle;
   reg  [63:0] csr_utime;
   reg  [31:0] csr_write_data;
+  wire        data_access_fault_s2;
+
+  assign data_access_fault_s2 = load_access_fault_s2 | store_access_fault_s2;
 
   assign csr_data_mask = csr_operation_s2[2] == 1'b1 ? {27'b0, immediate_4_0_s2} : rs1_data_s2;
 
@@ -102,7 +111,8 @@ module rvx_core_csr_file #(
 
   assign exception_address_s1 = csr_mepc;
 
-  assign csr_misa = 32'h40100000 | (ENABLE_E ? 32'h00000010 : 32'h00000100) | (ENABLE_C ? 32'h00000004 : 32'h00000000) | (ENABLE_M ? 32'h00001000 : 32'h00000000);
+  assign csr_misa = 32'h40100000 | (ENABLE_E ? 32'h00000010 : 32'h00000100) | (ENABLE_C ? 32'h00000004 : 32'h00000000) |
+      (ENABLE_M ? 32'h00001000 : 32'h00000000);
 
   assign csr_mstatus = {
     10'b0,
@@ -254,7 +264,8 @@ module rvx_core_csr_file #(
   always @(posedge clock) begin : csr_mepc_update
     if (!reset_n) csr_mepc <= 32'h00000000;
     else if (clock_enable) begin
-      if (core_state_s1 == `RVX_STATE_OPERATING && take_trap_s1) csr_mepc <= program_counter_s1;
+      if (core_state_s1 == `RVX_STATE_OPERATING && take_trap_s1)
+        csr_mepc <= data_access_fault_s2 ? program_counter_s2 : program_counter_s1;
       else if (core_state_s1 == `RVX_STATE_OPERATING && csr_address_s2 == `RISCV_CSR_MEPC_ADDR && csr_write_request_s2)
         csr_mepc <= {csr_write_data[31:2], (ENABLE_C && csr_write_data[1]), 1'b0};
     end
@@ -292,7 +303,7 @@ module rvx_core_csr_file #(
         csr_minstret <= {csr_write_data, csr_minstret[31:0]};
       end
       else begin
-        if (instruction_retired) csr_minstret <= csr_minstret + 1;
+        if (instruction_retired && !data_access_fault_s2) csr_minstret <= csr_minstret + 1;
         else csr_minstret <= csr_minstret;
       end
     end
@@ -318,16 +329,33 @@ module rvx_core_csr_file #(
       csr_mcause_interrupt_flag <= 1'b0;
     end
     if (clock_enable & core_state_s1 == `RVX_STATE_OPERATING) begin
-      if (misaligned_instruction_address_s1) begin
-        csr_mcause_code           <= 5'd0;
+      if (load_access_fault_s2) begin
+        csr_mcause_code           <= 5'd5;
         csr_mcause_interrupt_flag <= 1'b0;
       end
+      else if (store_access_fault_s2) begin
+        csr_mcause_code           <= 5'd7;
+        csr_mcause_interrupt_flag <= 1'b0;
+      end
+      else if (instruction_access_fault_s1) begin
+        csr_mcause_code           <= 5'd1;
+        csr_mcause_interrupt_flag <= 1'b0;
+      end
+      // An illegal instruction has no defined behavior, so it cannot also raise an exception as a jump or load/store
       else if (illegal_instruction_s1) begin
         csr_mcause_code           <= 5'd2;
         csr_mcause_interrupt_flag <= 1'b0;
       end
+      else if (misaligned_instruction_address_s1) begin
+        csr_mcause_code           <= 5'd0;
+        csr_mcause_interrupt_flag <= 1'b0;
+      end
       else if (ebreak_s1) begin
         csr_mcause_code           <= 5'd3;
+        csr_mcause_interrupt_flag <= 1'b0;
+      end
+      else if (ecall_s1) begin
+        csr_mcause_code           <= machine_mode_s1 ? 5'd11 : 5'd8;
         csr_mcause_interrupt_flag <= 1'b0;
       end
       else if (misaligned_load_s1) begin
@@ -336,10 +364,6 @@ module rvx_core_csr_file #(
       end
       else if (misaligned_store_s1) begin
         csr_mcause_code           <= 5'd6;
-        csr_mcause_interrupt_flag <= 1'b0;
-      end
-      else if (ecall_s1) begin
-        csr_mcause_code           <= machine_mode_s1 ? 5'd11 : 5'd8;
         csr_mcause_interrupt_flag <= 1'b0;
       end
       else if (global_interrupt_enable_s1 & csr_mie_meie & csr_mip_meip) begin
@@ -361,10 +385,12 @@ module rvx_core_csr_file #(
     if (!reset_n) csr_mtval <= 32'h00000000;
     else if (clock_enable) begin
       if (core_state_s1 == `RVX_STATE_OPERATING && take_trap_s1) begin
-        if (misaligned_load_s1 | misaligned_store_s1) csr_mtval <= target_address_s1;
+        if (data_access_fault_s2) csr_mtval <= target_address_s2;
+        else if (instruction_access_fault_s1) csr_mtval <= instruction_fault_address_s1;
+        else if (illegal_instruction_s1) csr_mtval <= instruction_s1;
         else if (misaligned_instruction_address_s1) csr_mtval <= next_program_counter_s1;
         else if (ebreak_s1) csr_mtval <= program_counter_s1;
-        else if (illegal_instruction_s1) csr_mtval <= instruction_s1;
+        else if (misaligned_load_s1 | misaligned_store_s1) csr_mtval <= target_address_s1;
         else csr_mtval <= 32'h00000000;
       end
       else if (core_state_s1 == `RVX_STATE_OPERATING && csr_address_s2 == `RISCV_CSR_MTVAL_ADDR && csr_write_request_s2)

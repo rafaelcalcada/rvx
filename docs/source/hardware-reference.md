@@ -132,23 +132,24 @@ The RVX processor core has three interrupt inputs corresponding to the machine-l
 
 The PLIC manages up to 16 external interrupt sources, each with an individually configurable priority. A programmable priority threshold determines which enabled sources can trigger an external interrupt on the processor core.
 
-In addition to asynchronous interrupts, the processor handles synchronous exceptions that arise during instruction execution. These include illegal instructions, misaligned memory accesses, breakpoints, and environment calls.
+In addition to asynchronous interrupts, the processor handles synchronous exceptions that arise during instruction execution. These include illegal instructions, misaligned memory accesses, access faults, breakpoints, and environment calls.
 
 Both interrupts and exceptions transfer control to a machine-mode trap handler. On trap entry, the processor records the cause of the trap in `mcause` and the return address in `mepc`. The most significant bit of `mcause` distinguishes interrupts (`1`) from exceptions (`0`). For certain exceptions, the processor also writes additional information to `mtval`, such as the offending instruction or the address that caused the exception. For all other traps, it writes zero to `mtval`.
 
-When multiple trap conditions occur simultaneously, the [processor core](https://github.com/rafaelcalcada/rvx/blob/main/rtl/core/rvx_core_csr_file.v) gives synchronous exceptions priority over interrupts. The following table lists all supported exceptions and interrupts in descending order of priority, from highest to lowest.
-
-The following table lists all supported exceptions and interrupts in descending order of priority, from highest to lowest, along with their corresponding `mcause` values.
+When multiple trap conditions occur simultaneously, the [processor core](https://github.com/rafaelcalcada/rvx/blob/main/rtl/core/rvx_core_csr_file.v) gives synchronous exceptions priority over interrupts. The following table lists all supported exceptions and interrupts in descending order of priority, from highest to lowest, along with their corresponding `mcause` values.
 
 | Type | Cause | `mcause` |
 | --- | --- | --- |
-| Exception | Instruction address misaligned | `0x00000000` |
+| Exception | Instruction access fault | `0x00000001` |
 | Exception | Illegal instruction | `0x00000002` |
+| Exception | Instruction address misaligned | `0x00000000` |
+| Exception | Environment call from U-mode (`ECALL`) | `0x00000008` |
+| Exception | Environment call from M-mode (`ECALL`) | `0x0000000B` |
 | Exception | Breakpoint (`EBREAK`) | `0x00000003` |
 | Exception | Load address misaligned | `0x00000004` |
 | Exception | Store address misaligned | `0x00000006` |
-| Exception | Environment call from U-mode (`ECALL`) | `0x00000008` |
-| Exception | Environment call from M-mode (`ECALL`) | `0x0000000B` |
+| Exception | Load access fault | `0x00000005` |
+| Exception | Store access fault | `0x00000007` |
 | Interrupt | Machine external interrupt | `0x8000000B` |
 | Interrupt | Machine software interrupt | `0x80000003` |
 | Interrupt | Machine timer interrupt | `0x80000007` |
@@ -157,10 +158,13 @@ For certain exceptions, the processor writes additional information to `mtval`, 
 
 | Exception | `mtval` |
 | --- | --- |
-| Instruction address misaligned | Address of the misaligned instruction |
+| Instruction access fault | Address of the faulting instruction |
 | Illegal instruction | Binary encoding of the illegal instruction |
+| Instruction address misaligned | Address of the misaligned instruction |
 | Breakpoint (`EBREAK`) | Address of the `EBREAK` instruction |
 | Load address misaligned | Address of the misaligned memory read |
 | Store address misaligned | Address of the misaligned memory write |
+| Load access fault | Address of the faulting memory read |
+| Store access fault | Address of the faulting memory write |
 
 </br>

@@ -17,13 +17,16 @@ module rvx_core_bus_controller_tb #(
   // Instruction bus interface
   reg     [31:0] ibus_rdata;
   reg            ibus_rresponse;
+  reg            ibus_rerror;
   wire    [31:0] ibus_address;
   wire           ibus_rrequest;
 
   // Data bus interface
   reg     [31:0] dbus_rdata;
   reg            dbus_rresponse;
+  reg            dbus_rerror;
   reg            dbus_wresponse;
+  reg            dbus_werror;
   wire    [31:0] dbus_address;
   wire           dbus_rrequest;
   wire    [31:0] dbus_wdata;
@@ -43,6 +46,10 @@ module rvx_core_bus_controller_tb #(
   reg     [31:2] target_address_31_2_s1;
   wire           clock_enable;
   wire    [31:0] instruction_s1;
+  wire           instruction_access_fault_s1;
+  wire    [31:0] instruction_fault_address_s1;
+  wire           load_access_fault_s2;
+  wire           store_access_fault_s2;
   reg            execution_stall_s2;
   wire    [31:0] memory_data_s2;
 
@@ -62,13 +69,16 @@ module rvx_core_bus_controller_tb #(
       // Instruction bus interface
       .ibus_rdata    (ibus_rdata),
       .ibus_rresponse(ibus_rresponse),
+      .ibus_rerror   (ibus_rerror),
       .ibus_address  (ibus_address),
       .ibus_rrequest (ibus_rrequest),
 
       // Data bus interface
       .dbus_rdata    (dbus_rdata),
       .dbus_rresponse(dbus_rresponse),
+      .dbus_rerror   (dbus_rerror),
       .dbus_wresponse(dbus_wresponse),
+      .dbus_werror   (dbus_werror),
       .dbus_address  (dbus_address),
       .dbus_rrequest (dbus_rrequest),
       .dbus_wdata    (dbus_wdata),
@@ -89,9 +99,13 @@ module rvx_core_bus_controller_tb #(
       .execution_stall_s2     (execution_stall_s2),
 
       // Outputs
-      .clock_enable  (clock_enable),
-      .instruction_s1(instruction_s1),
-      .memory_data_s2(memory_data_s2)
+      .clock_enable                (clock_enable),
+      .instruction_s1              (instruction_s1),
+      .instruction_access_fault_s1 (instruction_access_fault_s1),
+      .instruction_fault_address_s1(instruction_fault_address_s1),
+      .load_access_fault_s2        (load_access_fault_s2),
+      .store_access_fault_s2       (store_access_fault_s2),
+      .memory_data_s2              (memory_data_s2)
 
   );
 
@@ -105,9 +119,12 @@ module rvx_core_bus_controller_tb #(
       reset_n        = 1'b0;
       ibus_rdata     = `RISCV_NOP_INSTRUCTION;
       ibus_rresponse = 1'b0;
+      ibus_rerror    = 1'b0;
       dbus_rdata     = 32'h00000000;
       dbus_rresponse = 1'b0;
+      dbus_rerror    = 1'b0;
       dbus_wresponse = 1'b0;
+      dbus_werror    = 1'b0;
       @(posedge clock);
       #1;
       @(negedge clock);
@@ -611,6 +628,261 @@ module rvx_core_bus_controller_tb #(
       #1;
       `RVX_ASSERT(clock_enable, "Pipeline did not resume after both responses.")
       `RVX_ASSERT(instruction_s1 == 32'h0093aaaa, "C-disabled fetch did not preserve the full word.")
+    end
+
+    $display("");
+    $display("Testing load access fault...");
+    $display("----------------------------");
+
+    reset_controller();
+    launch_instruction_and_load(32'h00000100, 32'h80000000);
+    @(negedge clock);
+    load_s1        = 1'b0;
+    ibus_rdata     = 32'h12345678;
+    ibus_rresponse = 1'b1;
+    dbus_rdata     = 32'h00000000;
+    dbus_rresponse = 1'b1;
+    dbus_rerror    = 1'b1;
+    #1;
+    `RVX_ASSERT(clock_enable && load_access_fault_s2, "Load access fault was not reported.")
+    `RVX_ASSERT(!store_access_fault_s2 && !instruction_access_fault_s1, "Unexpected access fault was reported.")
+    `RVX_ASSERT(instruction_s1 == 32'h12345678, "Instruction after a faulting load was altered.")
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    ibus_rresponse = 1'b0;
+    dbus_rresponse = 1'b0;
+    dbus_rerror    = 1'b0;
+    #1;
+    `RVX_ASSERT(!load_access_fault_s2, "Load access fault persisted after the pipeline advanced.")
+
+    $display("");
+    $display("Testing buffered load access fault...");
+    $display("-------------------------------------");
+
+    reset_controller();
+    launch_instruction_and_load(32'h00000300, 32'h80000004);
+    @(negedge clock);
+    dbus_rresponse = 1'b1;
+    dbus_rerror    = 1'b1;
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    dbus_rresponse = 1'b0;
+    dbus_rerror    = 1'b0;
+    load_s1        = 1'b0;
+    ibus_rdata     = 32'h00000013;
+    ibus_rresponse = 1'b1;
+    #1;
+    `RVX_ASSERT(clock_enable && load_access_fault_s2, "Buffered load access fault was lost.")
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    ibus_rresponse = 1'b0;
+
+    $display("");
+    $display("Testing buffered store access fault...");
+    $display("--------------------------------------");
+
+    reset_controller();
+    program_counter_31_1_s0 = 31'h00000480;
+    target_address_31_2_s1  = 30'h20000000;
+    store_s1                = 1'b1;
+    store_data_s1           = 32'h01234567;
+    store_strobe_s1         = 4'b1111;
+    @(posedge clock);
+    #1;
+    `RVX_ASSERT(dbus_wrequest && dbus_address == 32'h80000000, "Store request was not issued.")
+    @(negedge clock);
+    store_s1       = 1'b0;
+    dbus_wresponse = 1'b1;
+    dbus_werror    = 1'b1;
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    dbus_wresponse = 1'b0;
+    dbus_werror    = 1'b0;
+    ibus_rdata     = 32'h00000013;
+    ibus_rresponse = 1'b1;
+    #1;
+    `RVX_ASSERT(clock_enable && store_access_fault_s2, "Buffered store access fault was lost.")
+    `RVX_ASSERT(!load_access_fault_s2 && !instruction_access_fault_s1, "Unexpected access fault was reported.")
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    ibus_rresponse = 1'b0;
+    #1;
+    `RVX_ASSERT(!store_access_fault_s2, "Store access fault persisted after the pipeline advanced.")
+
+    $display("");
+    $display("Testing instruction access fault...");
+    $display("-----------------------------------");
+
+    reset_controller();
+    program_counter_31_1_s0 = 31'h00000040;
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    program_counter_31_1_s0 = 31'h00000042;
+    ibus_rdata              = 32'h00000000;
+    ibus_rresponse          = 1'b1;
+    ibus_rerror             = 1'b1;
+    #1;
+    `RVX_ASSERT(clock_enable && instruction_access_fault_s1, "Instruction access fault was not reported.")
+    `RVX_ASSERT(instruction_fault_address_s1 == 32'h00000080, "Instruction fault address was incorrect.")
+    `RVX_ASSERT(instruction_s1 == `RISCV_NOP_INSTRUCTION, "Faulting instruction was not replaced by a NOP.")
+    flush_pipeline_s1 = 1'b1;
+    #1;
+    `RVX_ASSERT(!instruction_access_fault_s1, "Fetch error of a flushed instruction was not discarded.")
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    flush_pipeline_s1 = 1'b0;
+    ibus_rresponse    = 1'b0;
+    ibus_rerror       = 1'b0;
+
+    $display("");
+    $display("Testing buffered instruction access fault...");
+    $display("--------------------------------------------");
+
+    reset_controller();
+    launch_instruction_and_load(32'h00000200, 32'h00000400);
+    @(negedge clock);
+    ibus_rdata     = 32'h00000000;
+    ibus_rresponse = 1'b1;
+    ibus_rerror    = 1'b1;
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    ibus_rresponse = 1'b0;
+    ibus_rerror    = 1'b0;
+    load_s1        = 1'b0;
+    dbus_rresponse = 1'b1;
+    #1;
+    `RVX_ASSERT(clock_enable && instruction_access_fault_s1, "Buffered instruction access fault was lost.")
+    `RVX_ASSERT(instruction_fault_address_s1 == 32'h00000200, "Buffered instruction fault address was incorrect.")
+    `RVX_ASSERT(!load_access_fault_s2, "Successful load reported an access fault.")
+    @(posedge clock);
+    #1;
+    @(negedge clock);
+    dbus_rresponse = 1'b0;
+
+    if (ENABLE_C) begin
+      $display("");
+      $display("Testing access fault on the second word of a split fetch...");
+      $display("-----------------------------------------------------------");
+
+      reset_controller();
+      launch_instruction_and_load(32'h00000102, 32'h00000200);
+      @(negedge clock);
+      dbus_rresponse = 1'b1;
+      load_s1        = 1'b0;
+      ibus_rdata     = 32'h0093aaaa;
+      ibus_rresponse = 1'b1;
+      #1;
+      `RVX_ASSERT(!clock_enable && ibus_rrequest && ibus_address == 32'h00000104,
+                  "Second instruction word was not requested.")
+      `RVX_ASSERT(!instruction_access_fault_s1, "First word of a split fetch reported an access fault.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      dbus_rresponse          = 1'b0;
+      program_counter_31_1_s0 = 31'h00000083;
+      ibus_rdata              = 32'h00000000;
+      ibus_rerror             = 1'b1;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_access_fault_s1, "Second-word access fault was not reported.")
+      `RVX_ASSERT(instruction_fault_address_s1 == 32'h00000104, "Second-word fault address was incorrect.")
+      `RVX_ASSERT(instruction_s1 == `RISCV_NOP_INSTRUCTION, "Faulting split instruction was not replaced by a NOP.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      ibus_rresponse = 1'b0;
+      ibus_rerror    = 1'b0;
+
+      $display("");
+      $display("Testing access fault on the first word of a split fetch...");
+      $display("----------------------------------------------------------");
+
+      reset_controller();
+      launch_instruction_and_load(32'h00000302, 32'h00000400);
+      @(negedge clock);
+      dbus_rresponse = 1'b1;
+      load_s1        = 1'b0;
+      ibus_rdata     = 32'hffffffff;
+      ibus_rresponse = 1'b1;
+      ibus_rerror    = 1'b1;
+      #1;
+      `RVX_ASSERT(clock_enable, "A failed first word started a split fetch.")
+      `RVX_ASSERT(ibus_address == 32'h00000300, "A failed first word triggered a prefetch.")
+      `RVX_ASSERT(instruction_access_fault_s1 && instruction_fault_address_s1 == 32'h00000302,
+                  "First-word access fault was not reported correctly.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      dbus_rresponse = 1'b0;
+      ibus_rresponse = 1'b0;
+      ibus_rerror    = 1'b0;
+
+      $display("");
+      $display("Testing access fault on a prefetched split word...");
+      $display("--------------------------------------------------");
+
+      reset_controller();
+      program_counter_31_1_s0 = 31'h00000580;
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000581;
+      ibus_rdata              = 32'h00930085;
+      ibus_rresponse          = 1'b1;
+      #1;
+      `RVX_ASSERT(clock_enable && ibus_rrequest && ibus_address == 32'h00000b04, "Split word was not prefetched.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000583;
+      ibus_rdata              = 32'h00000000;
+      ibus_rerror             = 1'b1;
+      #1;
+      `RVX_ASSERT(clock_enable && instruction_access_fault_s1, "Prefetched word access fault was not reported.")
+      `RVX_ASSERT(instruction_fault_address_s1 == 32'h00000b04, "Prefetched word fault address was incorrect.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      ibus_rresponse = 1'b0;
+      ibus_rerror    = 1'b0;
+
+      $display("");
+      $display("Testing flushed prefetch with an access fault...");
+      $display("------------------------------------------------");
+
+      reset_controller();
+      program_counter_31_1_s0 = 31'h00000680;
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      program_counter_31_1_s0 = 31'h00000681;
+      ibus_rdata              = 32'h00930085;
+      ibus_rresponse          = 1'b1;
+      #1;
+      `RVX_ASSERT(clock_enable && ibus_rrequest && ibus_address == 32'h00000d04, "Split word was not prefetched.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      flush_pipeline_s1       = 1'b1;
+      program_counter_31_1_s0 = 31'h00000780;
+      ibus_rdata              = 32'h00000000;
+      ibus_rerror             = 1'b1;
+      #1;
+      `RVX_ASSERT(clock_enable && !instruction_access_fault_s1, "Flushed prefetch access fault was not discarded.")
+      `RVX_ASSERT(instruction_s1 == `RISCV_NOP_INSTRUCTION, "Flushed instruction was not replaced by a NOP.")
+      @(posedge clock);
+      #1;
+      @(negedge clock);
+      flush_pipeline_s1 = 1'b0;
+      ibus_rresponse    = 1'b0;
+      ibus_rerror       = 1'b0;
     end
 
     $display("");

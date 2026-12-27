@@ -19,13 +19,16 @@ module rvx_core #(
     // Instruction bus
     input  wire [31:0] ibus_rdata,
     input  wire        ibus_rresponse,
+    input  wire        ibus_rerror,
     output wire [31:0] ibus_address,
     output wire        ibus_rrequest,
 
     // Data bus
     input  wire [31:0] dbus_rdata,
     input  wire        dbus_rresponse,
+    input  wire        dbus_rerror,
     input  wire        dbus_wresponse,
+    input  wire        dbus_werror,
     output wire [31:0] dbus_address,
     output wire        dbus_rrequest,
     output wire [31:0] dbus_wdata,
@@ -76,6 +79,8 @@ module rvx_core #(
   wire        illegal_instruction_s1;
   wire [31:0] immediate_s1;
   wire [ 2:0] immediate_type_s1;
+  wire        instruction_access_fault_s1;
+  wire [31:0] instruction_fault_address_s1;
   wire        integer_file_write_request_s1;
   wire        interrupt_pending_s1;
   wire [31:0] instruction_s1;
@@ -122,14 +127,17 @@ module rvx_core #(
   reg  [31:0] immediate_s2;
   reg         integer_file_write_request_s2;
   wire [31:0] load_data_s2;
+  wire        load_access_fault_s2;
   reg  [ 1:0] load_size_s2;
   reg         load_unsigned_s2;
   wire [31:0] memory_data_s2;
   wire [31:0] multiply_divide_output_s2;
+  reg  [31:0] program_counter_s2;
   reg  [31:0] return_address_s2;
   reg  [INTEGER_FILE_ADDRESS_LENGTH-1:0] rd_address_s2;
   reg  [31:0] rs1_data_s2;
   reg  [31:0] rs2_data_s2;
+  wire        store_access_fault_s2;
   reg  [31:0] target_address_s2;
   reg  [ 2:0] writeback_mux_sel_s2;
   reg  [31:0] writeback_output_s2;
@@ -148,13 +156,16 @@ module rvx_core #(
       // Instruction bus interface
       .ibus_rdata    (ibus_rdata),
       .ibus_rresponse(ibus_rresponse),
+      .ibus_rerror   (ibus_rerror),
       .ibus_address  (ibus_address),
       .ibus_rrequest (ibus_rrequest),
 
       // Data bus interface
       .dbus_rdata    (dbus_rdata),
       .dbus_rresponse(dbus_rresponse),
+      .dbus_rerror   (dbus_rerror),
       .dbus_wresponse(dbus_wresponse),
+      .dbus_werror   (dbus_werror),
       .dbus_address  (dbus_address),
       .dbus_rrequest (dbus_rrequest),
       .dbus_wdata    (dbus_wdata),
@@ -175,9 +186,13 @@ module rvx_core #(
       .execution_stall_s2     (execution_stall_s2),
 
       // Outputs
-      .clock_enable  (clock_enable),
-      .instruction_s1(raw_instruction_s1),
-      .memory_data_s2(memory_data_s2)
+      .clock_enable                (clock_enable),
+      .instruction_s1              (raw_instruction_s1),
+      .instruction_access_fault_s1 (instruction_access_fault_s1),
+      .instruction_fault_address_s1(instruction_fault_address_s1),
+      .load_access_fault_s2        (load_access_fault_s2),
+      .store_access_fault_s2       (store_access_fault_s2),
+      .memory_data_s2              (memory_data_s2)
 
   );
 
@@ -323,10 +338,13 @@ module rvx_core #(
       .ebreak_s1                        (ebreak_s1),
       .global_interrupt_enable_s1       (global_interrupt_enable_s1),
       .illegal_instruction_s1           (illegal_instruction_s1),
+      .instruction_access_fault_s1      (instruction_access_fault_s1),
       .interrupt_pending_s1             (interrupt_pending_s1),
       .misaligned_instruction_address_s1(misaligned_instruction_address_s1),
       .misaligned_load_s1               (misaligned_load_s1),
       .misaligned_store_s1              (misaligned_store_s1),
+      .load_access_fault_s2             (load_access_fault_s2),
+      .store_access_fault_s2            (store_access_fault_s2),
 
       // Outputs
       .take_trap_s1(take_trap_s1)
@@ -372,6 +390,7 @@ module rvx_core #(
       integer_file_write_request_s2 <= 1'b0;
       load_size_s2                  <= 2'b00;
       load_unsigned_s2              <= 1'b0;
+      program_counter_s2            <= 32'h00000000;
       return_address_s2             <= 32'h00000000;
       rd_address_s2                 <= {INTEGER_FILE_ADDRESS_LENGTH{1'b0}};
       rs1_data_s2                   <= 32'h00000000;
@@ -389,6 +408,7 @@ module rvx_core #(
       integer_file_write_request_s2 <= integer_file_write_request_s1;
       load_size_s2                  <= load_size_s1;
       load_unsigned_s2              <= load_unsigned_s1;
+      program_counter_s2            <= program_counter_s1;
       return_address_s2             <= program_counter_s1 + (compressed_s1 ? 32'd2 : 32'd4);
       rd_address_s2                 <= rd_address_s1;
       rs1_data_s2                   <= rs1_data_s1;
@@ -464,19 +484,9 @@ module rvx_core #(
       );
       if (ENABLE_M) begin : gen_divider
         reg         division_s2;
-        reg  [31:0] program_counter_s2;
         wire        divider_busy;
         wire        divider_result_valid;
         wire [31:0] divider_result;
-
-        always @(posedge clock) begin
-          if (!reset_n | (clock_enable & flush_pipeline_s1)) begin
-            program_counter_s2 <= 32'h00000000;
-          end
-          else if (clock_enable) begin
-            program_counter_s2 <= program_counter_s1;
-          end
-        end
 
         always @(posedge clock) begin
           if (!reset_n || (clock_enable && flush_pipeline_s1)) division_s2 <= 1'b0;
@@ -540,7 +550,7 @@ module rvx_core #(
       // Write port
       .rd_address_s2   (rd_address_s2),
       .rd_data_s2      (writeback_output_s2),
-      .write_request_s2(integer_file_write_request_s2 & ~flush_pipeline_s1)
+      .write_request_s2(integer_file_write_request_s2 & ~flush_pipeline_s1 & ~load_access_fault_s2)
 
   );
 
@@ -563,6 +573,8 @@ module rvx_core #(
       .ecall_s1                         (ecall_s1),
       .instruction_s1                   (compressed_s1 ? {16'b0, raw_instruction_s1[15:0]} : raw_instruction_s1),
       .illegal_instruction_s1           (illegal_instruction_s1),
+      .instruction_access_fault_s1      (instruction_access_fault_s1),
+      .instruction_fault_address_s1     (instruction_fault_address_s1),
       .irq_external_s1                  (irq_external),
       .irq_software_s1                  (irq_software),
       .irq_timer_s1                     (irq_timer),
@@ -576,11 +588,15 @@ module rvx_core #(
       .target_address_s1                (target_address_s1),
 
       // Inputs from pipeline stage 2
-      .csr_address_s2      (csr_address_s2),
-      .csr_operation_s2    (csr_operation_s2),
-      .csr_write_request_s2(csr_write_request_s2 & ~flush_pipeline_s1),
-      .immediate_4_0_s2    (immediate_s2[4:0]),
-      .rs1_data_s2         (rs1_data_s2),
+      .csr_address_s2       (csr_address_s2),
+      .csr_operation_s2     (csr_operation_s2),
+      .csr_write_request_s2 (csr_write_request_s2 & ~flush_pipeline_s1),
+      .immediate_4_0_s2     (immediate_s2[4:0]),
+      .load_access_fault_s2 (load_access_fault_s2),
+      .program_counter_s2   (program_counter_s2),
+      .rs1_data_s2          (rs1_data_s2),
+      .store_access_fault_s2(store_access_fault_s2),
+      .target_address_s2    (target_address_s2),
 
       // Data output
       .csr_data_out_s2(csr_data_out_s2),
