@@ -94,7 +94,7 @@ Run a single suite with `make -C tests unit`, `make -C tests act4`, `make -C tes
 Individual testbenches can also be run separately. For example, to run the GPIO testbench:
 
 ```bash
-make -C tests/unit/gpio
+make -C tests/unit/peripherals/gpio
 ```
 
 When modifying hardware, test relevant configurations, boundary conditions, and corner cases. Include regression tests for bug fixes whenever practical.
