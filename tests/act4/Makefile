@@ -4,8 +4,8 @@
 MAKEFLAGS += --no-print-directory
 
 ACT_DIR ?= $(HOME)/riscv-arch-test
-SIMULATOR_DIR := ../../simulator
-SIMULATOR ?= $(SIMULATOR_DIR)/build/rvx_simulator
+SIMULATOR_I ?= ../build/rv32imc_zicsr/rvx_simulator
+SIMULATOR_E ?= ../build/rv32e_zicsr_zmmul/rvx_simulator
 OBJCOPY ?= riscv32-unknown-elf-objcopy
 OUTPUT_DIR ?= test_output
 MAX_CYCLES ?= 500000
@@ -27,13 +27,13 @@ ACT_CONFIG_NAME ?= rvx-rv32i
 
 ACT_ELF_DIR := $(ACT_DIR)/$(ACT_WORKDIR)/$(ACT_CONFIG_NAME)/elfs
 
-.PHONY: all build run check-act4 clean clean-all test-e test-m test-zmmul
+.PHONY: all build run check-act4 clean test-e test-m test-zmmul
 
 all: run test-e
 
 run: build
 	python3 run_tests.py \
-		--simulator "$(SIMULATOR)" \
+		--simulator "$(SIMULATOR_I)" \
 		--objcopy "$(OBJCOPY)" \
 		--elf-dir "$(ACT_ELF_DIR)" \
 		--output-dir "$(OUTPUT_DIR)" \
@@ -41,7 +41,7 @@ run: build
 		--tohost-address 0x200ff0
 
 build: check-act4
-	$(MAKE) -C $(SIMULATOR_DIR) -j$(nproc)
+	sh ../build_simulator.sh rv32imc_zicsr
 	$(MAKE) -C $(ACT_DIR) elfs \
 		CONFIG_FILES="$(ACT_CONFIG)" \
 		EXTENSIONS="$(EXTENSIONS)" \
@@ -64,7 +64,7 @@ test-zca:
 
 test-e: check-act4
 	python3 rv32e/prepare_rv32e_config.py "$(OUTPUT_DIR)/act-rv32e"
-	$(MAKE) -C $(SIMULATOR_DIR) -j$(nproc) ENABLE_E=ON
+	sh ../build_simulator.sh rv32e_zicsr_zmmul
 	$(MAKE) -C "$(ACT_DIR)" \
 		--eval='.PHONY: rvx-e-elfs' \
 		--eval='rvx-e-elfs: tests ; $$(UV_RUN) python "$$(RVX_E_BUILDER)" "$$(RVX_E_CONFIG)" "$$(RVX_E_OVERLAY)" "$$(WORKDIR)" "$$(JOBS)" "$$(RVX_E_MANIFEST)"' \
@@ -75,7 +75,7 @@ test-e: check-act4
 		RVX_E_BUILDER="$(abspath rv32e/build_tests.py)" \
 		RVX_E_MANIFEST="$(abspath $(OUTPUT_DIR)/act-rv32e/elfs.txt)"
 	python3 run_tests.py \
-		--simulator "$(SIMULATOR)" \
+		--simulator "$(SIMULATOR_E)" \
 		--objcopy "$(OBJCOPY)" \
 		--elf-dir "$(if $(filter /%,$(RV32E_ACT_WORKDIR)),$(RV32E_ACT_WORKDIR),$(ACT_DIR)/$(RV32E_ACT_WORKDIR))/rvx-rv32e/elfs" \
 		--elf-manifest "$(OUTPUT_DIR)/act-rv32e/elfs.txt" \
@@ -98,6 +98,3 @@ test-sm:
 clean:
 	rm -rf "$(OUTPUT_DIR)" "$(ACT_DIR)/work"
 	@echo "RISC-V ISA test artifacts removed."
-
-clean-all: clean
-	$(MAKE) -C $(SIMULATOR_DIR) clean

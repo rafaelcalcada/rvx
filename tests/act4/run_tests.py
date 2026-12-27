@@ -27,7 +27,7 @@ def resolve_executable(value: str) -> str:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--simulator", default="../../simulator/build/rvx_simulator")
+    parser.add_argument("--simulator", default="../build/rv32imc_zicsr/rvx_simulator")
     parser.add_argument("--objcopy", default="riscv32-unknown-elf-objcopy")
     parser.add_argument("--elf-dir", type=Path, required=True, help="ACT4 output directory containing test ELFs")
     parser.add_argument("--elf-manifest", type=Path, help="file listing selected ELF paths relative to --elf-dir")
