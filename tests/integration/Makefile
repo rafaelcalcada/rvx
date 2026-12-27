@@ -4,11 +4,8 @@
 REDIRECT = $(if $(findstring s,$(MAKEFLAGS)),> /dev/null 2>&1, )
 QUIET = $(if $(findstring s,$(MAKEFLAGS)),--log-level=NOTICE, )
 
-.PHONY: all tests run clean clean-all simulator \
+.PHONY: all tests run clean simulator \
 	tests-rv32i tests-rv32e simulator-rv32i simulator-rv32e run-rv32i run-rv32e
-
-# The path below assumes this Makefile will be run from tests/integration/
-RVX_SIMULATOR_PATH = ../../simulator/
 
 all: run
 
@@ -23,17 +20,13 @@ run: run-rv32i run-rv32e
 
 run-rv32i run-rv32e: run-%: tests-% simulator-%
 	@echo "Running RVX integration tests for $*..."
-	build/simulator-$*/rvx_simulator build/$*/rvx_integration_tests.mem --max-cycles=10000000
+	../build/$*_zicsr/rvx_simulator build/$*/rvx_integration_tests.mem --max-cycles=10000000
 
 simulator: simulator-rv32i simulator-rv32e
 
 simulator-rv32i simulator-rv32e: simulator-%:
-	$(MAKE) -C ${RVX_SIMULATOR_PATH} \
-		BUILD_DIR="$(abspath build/simulator-$*)" \
-		ENABLE_E=$(if $(filter rv32e,$*),ON,OFF)
+	sh ../build_simulator.sh $*_zicsr
 
 clean:
 	rm -rf build
 	@echo "RVX integration test artifacts removed."
-
-clean-all: clean

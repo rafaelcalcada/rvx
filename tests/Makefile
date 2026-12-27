@@ -13,6 +13,7 @@ coremark:
 
 clean:
 	$(MAKE) -C unit clean
-	$(MAKE) -C act4 clean-all
-	$(MAKE) -C integration clean-all
+	$(MAKE) -C act4 clean
+	$(MAKE) -C integration clean
 	$(MAKE) -C coremark clean
+	rm -rf build
