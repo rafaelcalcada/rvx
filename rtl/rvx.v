@@ -101,6 +101,7 @@ module rvx #(
   wire [                       31:0] ibus_controller_rdata;
   wire                               ibus_controller_rrequest;
   wire                               ibus_controller_rresponse;
+  wire                               ibus_controller_rerror;
   wire [                       31:0] ibus_peripheral_address;
   wire [IBUS_NUM_PERIPHERALS*32-1:0] ibus_peripheral_rdata;
   wire [   IBUS_NUM_PERIPHERALS-1:0] ibus_peripheral_rrequest;
@@ -113,10 +114,12 @@ module rvx #(
   wire [                       31:0] dbus_controller_rdata;
   wire                               dbus_controller_rrequest;
   wire                               dbus_controller_rresponse;
+  wire                               dbus_controller_rerror;
   wire [                       31:0] dbus_controller_wdata;
   wire [                        3:0] dbus_controller_wstrobe;
   wire                               dbus_controller_wrequest;
   wire                               dbus_controller_wresponse;
+  wire                               dbus_controller_werror;
   wire [                       31:0] dbus_peripheral_address;
   wire [DBUS_NUM_PERIPHERALS*32-1:0] dbus_peripheral_rdata;
   wire [   DBUS_NUM_PERIPHERALS-1:0] dbus_peripheral_rrequest;
@@ -160,16 +163,19 @@ module rvx #(
       .ibus_rdata    (ibus_controller_rdata),
       .ibus_rrequest (ibus_controller_rrequest),
       .ibus_rresponse(ibus_controller_rresponse),
+      .ibus_rerror   (ibus_controller_rerror),
 
       // Data bus
       .dbus_address  (dbus_controller_address),
       .dbus_rdata    (dbus_controller_rdata),
       .dbus_rrequest (dbus_controller_rrequest),
       .dbus_rresponse(dbus_controller_rresponse),
+      .dbus_rerror   (dbus_controller_rerror),
       .dbus_wdata    (dbus_controller_wdata),
       .dbus_wstrobe  (dbus_controller_wstrobe),
       .dbus_wrequest (dbus_controller_wrequest),
       .dbus_wresponse(dbus_controller_wresponse),
+      .dbus_werror   (dbus_controller_werror),
 
       // Interrupt requests
       .irq_external(plic0_irq),
@@ -203,7 +209,9 @@ module rvx #(
         DBUS_TIMER_REGION_SIZE,
         DBUS_UART_REGION_SIZE,
         DBUS_RAM_REGION_SIZE
-      })
+      }),
+      .REGION_READABLE({DBUS_NUM_PERIPHERALS{1'b1}}),
+      .REGION_WRITABLE({DBUS_NUM_PERIPHERALS{1'b1}})
 
   ) rvx_dbus (
 
@@ -216,10 +224,12 @@ module rvx #(
       .controller_rdata    (dbus_controller_rdata),
       .controller_rrequest (dbus_controller_rrequest),
       .controller_rresponse(dbus_controller_rresponse),
+      .controller_rerror   (dbus_controller_rerror),
       .controller_wdata    (dbus_controller_wdata),
       .controller_wstrobe  (dbus_controller_wstrobe),
       .controller_wrequest (dbus_controller_wrequest),
       .controller_wresponse(dbus_controller_wresponse),
+      .controller_werror   (dbus_controller_werror),
 
       // Connections with the controlled peripheral devices
       .peripheral_address  (dbus_peripheral_address),
@@ -237,7 +247,9 @@ module rvx #(
 
       .NUM_PERIPHERALS(IBUS_NUM_PERIPHERALS),
       .BASE_ADDRESSES ({IBUS_RAM_BASE_ADDRESS, IBUS_BOOTLOADER_ROM_BASE_ADDRESS}),
-      .REGION_SIZES   ({IBUS_RAM_REGION_SIZE, IBUS_BOOTLOADER_ROM_REGION_SIZE})
+      .REGION_SIZES   ({IBUS_RAM_REGION_SIZE, IBUS_BOOTLOADER_ROM_REGION_SIZE}),
+      .REGION_READABLE({IBUS_NUM_PERIPHERALS{1'b1}}),
+      .REGION_WRITABLE({IBUS_NUM_PERIPHERALS{1'b0}})
 
   ) rvx_ibus (
 
@@ -250,6 +262,7 @@ module rvx #(
       .controller_rdata    (ibus_controller_rdata),
       .controller_rrequest (ibus_controller_rrequest),
       .controller_rresponse(ibus_controller_rresponse),
+      .controller_rerror   (ibus_controller_rerror),
 
       // Connections with the controlled peripheral devices
       .peripheral_address  (ibus_peripheral_address),
@@ -262,6 +275,7 @@ module rvx #(
       .controller_wstrobe  (),
       .controller_wrequest (),
       .controller_wresponse(),
+      .controller_werror   (),
       .peripheral_wdata    (),
       .peripheral_wstrobe  (),
       .peripheral_wrequest (),
