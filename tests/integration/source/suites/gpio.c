@@ -96,7 +96,7 @@ static const RvxTestCase gpio_test_cases[] = {
 };
 
 const RvxTestSuiteDescriptor rvx_integration_gpio_test_suite = {
-    .name = "RVX SDK - GPIO tests",
+    .name = "GPIO",
     .test_cases = gpio_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(gpio_test_cases),
     .set_up = gpio_test_suite_set_up,

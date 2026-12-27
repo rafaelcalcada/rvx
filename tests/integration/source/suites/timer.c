@@ -92,7 +92,7 @@ static const RvxTestCase timer_test_cases[] = {
 };
 
 const RvxTestSuiteDescriptor rvx_integration_timer_test_suite = {
-    .name = "RVX SDK - Timer tests",
+    .name = "Timer",
     .test_cases = timer_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(timer_test_cases),
     .set_up = timer_test_suite_set_up,

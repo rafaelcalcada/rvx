@@ -170,7 +170,7 @@ def main():
         parser.error("--record-reference requires quick mode")
 
     try:
-        print("\nRunning CoreMark benchmarks...\n", file=sys.stderr, flush=True)
+        print(f"\nRunning CoreMark benchmarks (mode: {args.mode})...\n", file=sys.stderr, flush=True)
         reference = read_reference() if args.mode == "quick" and not args.record_reference else None
         # Configurations are independent; each runs its two seed sets in order.
         with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 1) as executor:

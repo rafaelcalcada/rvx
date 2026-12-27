@@ -23,9 +23,12 @@ static void rvx_test_suite_start(RvxTestSuite *suite)
   suite->total_tests = 0;
   suite->failed_tests = 0;
   suite->current_test_failed = false;
-  rvx_uart_print(RVX_UART0, "\n");
+  rvx_uart_print(RVX_UART0, "\nTest Suite: ");
   rvx_uart_print(RVX_UART0, suite->name);
-  rvx_uart_print(RVX_UART0, "\n--------------------------------\n");
+  rvx_uart_print(RVX_UART0, "\n------------");
+  for (unsigned int i = 0; suite->name[i] != '\0'; i++)
+    rvx_uart_print(RVX_UART0, "-");
+  rvx_uart_print(RVX_UART0, "\n");
 }
 
 static void rvx_test_case_run(RvxTestSuite *suite, const RvxTestCase *test_case)
@@ -53,9 +56,9 @@ static void rvx_test_case_run(RvxTestSuite *suite, const RvxTestCase *test_case)
 
 static void rvx_test_suite_report_result(const RvxTestSuite *suite)
 {
-  rvx_uart_print(RVX_UART0, "\n\n");
+  rvx_uart_print(RVX_UART0, "\n\nRVX Integration Tests - ");
   rvx_uart_print(RVX_UART0, suite->name);
-  rvx_uart_print(RVX_UART0, ": ");
+  rvx_uart_print(RVX_UART0, " Test Suite: ");
 
   if (suite->failed_tests != 0)
   {

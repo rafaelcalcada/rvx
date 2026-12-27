@@ -154,7 +154,7 @@ static const RvxTestCase spi_test_cases[] = {
 };
 
 const RvxTestSuiteDescriptor rvx_integration_spi_test_suite = {
-    .name = "RVX SDK - SPI tests",
+    .name = "SPI",
     .test_cases = spi_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(spi_test_cases),
     .set_up = spi_test_suite_set_up,

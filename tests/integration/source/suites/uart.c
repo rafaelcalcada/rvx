@@ -257,7 +257,7 @@ static const RvxTestCase uart_test_cases[] = {
 };
 
 const RvxTestSuiteDescriptor rvx_integration_uart_test_suite = {
-    .name = "RVX SDK - UART tests",
+    .name = "UART",
     .test_cases = uart_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(uart_test_cases),
     .set_up = uart_test_suite_set_up,

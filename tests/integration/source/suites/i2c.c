@@ -38,7 +38,7 @@ static const RvxTestCase i2c_test_cases[] = {
 };
 
 const RvxTestSuiteDescriptor rvx_integration_i2c_test_suite = {
-    .name = "RVX SDK - I2C tests",
+    .name = "I2C",
     .test_cases = i2c_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(i2c_test_cases),
 };

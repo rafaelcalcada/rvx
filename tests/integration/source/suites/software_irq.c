@@ -138,7 +138,7 @@ static const RvxTestCase software_irq_test_cases[] = {
 };
 
 const RvxTestSuiteDescriptor rvx_integration_software_irq_test_suite = {
-    .name = "RVX SDK - Machine software interrupt tests",
+    .name = "Software Interrupt",
     .test_cases = software_irq_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(software_irq_test_cases),
     .set_up = software_irq_test_suite_set_up,
