@@ -23,16 +23,19 @@ module rvx_ram #(
     output reg  [31:0] port0_rdata,
     input  wire        port0_rrequest,
     output reg         port0_rresponse,
+    output reg         port0_rerror,
 
     // Port 1 (read/write)
     input  wire [31:0] port1_address,
     output reg  [31:0] port1_rdata,
     input  wire        port1_rrequest,
     output reg         port1_rresponse,
+    output reg         port1_rerror,
     input  wire [31:0] port1_wdata,
     input  wire [ 3:0] port1_wstrobe,
     input  wire        port1_wrequest,
-    output reg         port1_wresponse
+    output reg         port1_wresponse,
+    output reg         port1_werror
 
 );
 
@@ -70,38 +73,48 @@ module rvx_ram #(
     if (!reset_n) begin
       port0_rdata <= 32'h00000000;
       port0_rresponse <= 1'b0;
+      port0_rerror <= 1'b0;
     end
     else if(port0_rrequest && !port0_invalid_address) begin
       port0_rdata <= ram[port0_effective_address];
       port0_rresponse <= 1'b1;
+      port0_rerror <= 1'b0;
     end
     else begin
       port0_rdata <= 32'h00000000;
-      port0_rresponse <= 1'b0;
+      port0_rresponse <= port0_rrequest;
+      port0_rerror <= port0_rrequest;
     end
     if (!reset_n) begin
       port1_rdata <= 32'h00000000;
       port1_rresponse <= 1'b0;
+      port1_rerror <= 1'b0;
     end
     else if(port1_rrequest && !port1_invalid_address) begin
       port1_rdata <= ram[port1_effective_address];
       port1_rresponse <= 1'b1;
+      port1_rerror <= 1'b0;
     end
     else begin
       port1_rdata <= 32'h00000000;
-      port1_rresponse <= 1'b0;
+      port1_rresponse <= port1_rrequest;
+      port1_rerror <= port1_rrequest;
     end
   end
 
   always @(posedge clock) begin
     if (port1_wrequest && !port1_invalid_address) begin
       port1_wresponse <= 1'b1;
+      port1_werror <= 1'b0;
       if (port1_wstrobe[0]) ram[port1_effective_address][7:0] <= port1_wdata[7:0];
       if (port1_wstrobe[1]) ram[port1_effective_address][15:8] <= port1_wdata[15:8];
       if (port1_wstrobe[2]) ram[port1_effective_address][23:16] <= port1_wdata[23:16];
       if (port1_wstrobe[3]) ram[port1_effective_address][31:24] <= port1_wdata[31:24];
     end
-    else port1_wresponse <= 1'b0;
+    else begin
+      port1_wresponse <= port1_wrequest;
+      port1_werror <= port1_wrequest;
+    end
   end
 
 endmodule

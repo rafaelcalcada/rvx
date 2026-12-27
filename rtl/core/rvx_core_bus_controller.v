@@ -42,7 +42,7 @@ module rvx_core_bus_controller #(
     input wire [31:0] store_data_s1,
     input wire [ 3:0] store_strobe_s1,
     input wire        take_trap_s1,
-    input wire [31:2] target_address_31_2_s1,
+    input wire [31:0] target_address_s1,
     input wire        execution_stall_s2,
 
     // Outputs
@@ -260,8 +260,7 @@ module rvx_core_bus_controller #(
   assign dbus_rrequest = !reset_n ?
       1'b0 : (clock_enable ? load_request_allowed : (prev_dbus_rrequest && !dbus_read_response_available));
 
-  assign dbus_address = !reset_n ?
-      32'h00000000 : (clock_enable ? {target_address_31_2_s1[31:2], 2'b00} : prev_dbus_address);
+  assign dbus_address = !reset_n ? 32'h00000000 : (clock_enable ? target_address_s1 : prev_dbus_address);
 
   assign dbus_wrequest = !reset_n ?
       1'b0 : (clock_enable ? store_request_allowed : (prev_dbus_wrequest && !dbus_write_response_available));

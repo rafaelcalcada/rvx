@@ -14,9 +14,13 @@ module rvx_spi_tb ();
   reg     [ 4:0] rw_address;
   wire    [31:0] read_data;
   reg            read_request;
+  wire           read_response;
+  wire           read_error;
   reg     [15:0] write_data;
   reg     [ 3:0] write_strobe;
   reg            write_request;
+  wire           write_response;
+  wire           write_error;
 
   // SPI signals
   wire           sclk;
@@ -40,11 +44,13 @@ module rvx_spi_tb ();
       .rw_address    (rw_address),
       .read_data     (read_data),
       .read_request  (read_request),
-      .read_response (),
+      .read_response (read_response),
+      .read_error    (read_error),
       .write_data    (write_data),
       .write_strobe  (write_strobe),
       .write_request (write_request),
-      .write_response(),
+      .write_response(write_response),
+      .write_error   (write_error),
 
       // SPI signals
       .spi_sclk(sclk),
@@ -434,6 +440,43 @@ module rvx_spi_tb ();
     `RVX_ASSERT(read_data === 32'h00000001, "Register is not 0x00000001 after write.")
     `RVX_ASSERT(cs === 1'b1,
                 "CS (Chip Select) line is not deasserted (logic HIGH) after writing 1 to CHIP SELECT register.")
+
+    $display("");
+    $display("Checking SPI access errors...");
+    $display("------------------------------");
+
+    begin : access_errors
+      integer strobe;
+
+      @(negedge clock);
+      rw_address    = `RVX_SPI_DIVIDER_REG_ADDR;
+      write_request = 1'b1;
+      write_data    = 16'd1;
+      write_strobe  = 4'b1111;
+      @(negedge clock);
+      `RVX_ASSERT(write_response && !write_error, "Word write failed.")
+
+      write_data = 16'd0;
+      for (strobe = 0; strobe < 15; strobe = strobe + 1) begin
+        write_strobe = strobe[3:0];
+        @(negedge clock);
+        `RVX_ASSERT(write_response && write_error, "Invalid write strobe did not fault.")
+      end
+
+      write_request = 1'b0;
+      write_strobe  = 4'b0000;
+      read_request  = 1'b1;
+      rw_address    = `RVX_SPI_DIVIDER_REG_ADDR + 5'd2;
+      @(negedge clock);
+      `RVX_ASSERT(read_response && read_error, "Non-word-aligned read did not fault.")
+      `RVX_ASSERT(!write_response && !write_error, "Unexpected idle write response or error.")
+
+      rw_address = `RVX_SPI_DIVIDER_REG_ADDR;
+      @(negedge clock);
+      `RVX_ASSERT(read_response && !read_error, "Word-aligned read failed.")
+      `RVX_ASSERT(read_data == 32'd1, "Rejected write changed the DIVIDER register.")
+      read_request = 1'b0;
+    end
 
     $display("");
     $display("Testbench result:");

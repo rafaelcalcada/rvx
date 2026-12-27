@@ -5,7 +5,8 @@
 #include "rvx_integration_test_framework.h"
 
 #define RVX_MSIP_REGISTER (*(volatile uint32_t *)0x40006000U)
-#define RVX_MSIP_UPPER_BYTE (*(volatile uint8_t *)0x40006001U)
+#define RVX_MSIP_LOW_BYTE (*(volatile uint8_t *)0x40006000U)
+#define RVX_MSIP_LOW_HALFWORD (*(volatile uint16_t *)0x40006000U)
 #define RVX_SOFTWARE_IRQ_MASK (1U << 3)
 #define RVX_TIMER_IRQ_MASK (1U << 7)
 #define RVX_EXTERNAL_IRQ_MASK (1U << 11)
@@ -71,11 +72,14 @@ static void software_irq_test_register(RvxTestSuite *suite)
 
   RVX_MSIP_REGISTER = UINT32_MAX;
   RVX_TEST_ASSERT_EQ(suite, RVX_MSIP_REGISTER, 1U);
-  RVX_MSIP_UPPER_BYTE = 0U;
   RVX_CSR_CLEAR(RVX_CSR_MIP_ADDR, RVX_SOFTWARE_IRQ_MASK);
   RVX_TEST_ASSERT_EQ(suite, RVX_MSIP_REGISTER, 1U);
   RVX_TEST_ASSERT_EQ(suite, read_pending_irqs() & RVX_SOFTWARE_IRQ_MASK, RVX_SOFTWARE_IRQ_MASK);
 
+  RVX_MSIP_LOW_BYTE = 0U;
+  RVX_TEST_ASSERT_EQ(suite, RVX_MSIP_REGISTER, 0U);
+  RVX_MSIP_LOW_HALFWORD = 1U;
+  RVX_TEST_ASSERT_EQ(suite, RVX_MSIP_REGISTER, 1U);
   RVX_MSIP_REGISTER = 0U;
   RVX_TEST_ASSERT_EQ(suite, RVX_MSIP_REGISTER, 0U);
   RVX_TEST_ASSERT_EQ(suite, read_pending_irqs() & RVX_SOFTWARE_IRQ_MASK, 0U);

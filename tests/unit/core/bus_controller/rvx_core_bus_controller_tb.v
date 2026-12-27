@@ -43,7 +43,7 @@ module rvx_core_bus_controller_tb #(
   reg     [31:0] store_data_s1;
   reg     [ 3:0] store_strobe_s1;
   reg            take_trap_s1;
-  reg     [31:2] target_address_31_2_s1;
+  reg     [31:0] target_address_s1;
   wire           clock_enable;
   wire    [31:0] instruction_s1;
   wire           instruction_access_fault_s1;
@@ -95,7 +95,7 @@ module rvx_core_bus_controller_tb #(
       .store_data_s1          (store_data_s1),
       .store_strobe_s1        (store_strobe_s1),
       .take_trap_s1           (take_trap_s1),
-      .target_address_31_2_s1 (target_address_31_2_s1),
+      .target_address_s1      (target_address_s1),
       .execution_stall_s2     (execution_stall_s2),
 
       // Outputs
@@ -138,7 +138,7 @@ module rvx_core_bus_controller_tb #(
     begin
       `RVX_ASSERT(!instruction_address[0], "Instruction address must be halfword-aligned.")
       program_counter_31_1_s0 = instruction_address[31:1];
-      target_address_31_2_s1  = load_address[31:2];
+      target_address_s1       = load_address;
       load_s1                 = 1'b1;
       @(posedge clock);
       #1;
@@ -162,7 +162,7 @@ module rvx_core_bus_controller_tb #(
     store_data_s1           = 32'h00000000;
     store_strobe_s1         = 4'b0000;
     take_trap_s1            = 1'b0;
-    target_address_31_2_s1  = 30'h00000000;
+    target_address_s1       = 32'h00000000;
     execution_stall_s2      = 1'b0;
 
     $display("");
@@ -285,7 +285,7 @@ module rvx_core_bus_controller_tb #(
       ibus_rdata              = 32'h00930085;
       ibus_rresponse          = 1'b1;
       load_s1                 = 1'b1;
-      target_address_31_2_s1  = 30'h00000100;
+      target_address_s1       = 32'h00000400;
       #1;
       `RVX_ASSERT(ibus_rrequest && ibus_address == 32'h00000304 && dbus_rrequest,
                   "Prefetch and load were not issued together.")
@@ -635,7 +635,7 @@ module rvx_core_bus_controller_tb #(
     $display("----------------------------");
 
     reset_controller();
-    launch_instruction_and_load(32'h00000100, 32'h80000000);
+    launch_instruction_and_load(32'h00000100, 32'h80000001);
     @(negedge clock);
     load_s1        = 1'b0;
     ibus_rdata     = 32'h12345678;
@@ -686,7 +686,7 @@ module rvx_core_bus_controller_tb #(
 
     reset_controller();
     program_counter_31_1_s0 = 31'h00000480;
-    target_address_31_2_s1  = 30'h20000000;
+    target_address_s1       = 32'h80000000;
     store_s1                = 1'b1;
     store_data_s1           = 32'h01234567;
     store_strobe_s1         = 4'b1111;
@@ -773,7 +773,7 @@ module rvx_core_bus_controller_tb #(
 
     reset_controller();
     program_counter_31_1_s0 = 31'h00000880;
-    target_address_31_2_s1  = 30'h20000010;
+    target_address_s1       = 32'h80000040;
     store_s1                = 1'b1;
     store_data_s1           = 32'h89abcdef;
     store_strobe_s1         = 4'b0011;
@@ -868,7 +868,7 @@ module rvx_core_bus_controller_tb #(
 
     reset_controller();
     program_counter_31_1_s0 = 31'h000009c0;
-    target_address_31_2_s1  = 30'h20000070;
+    target_address_s1       = 32'h800001c0;
     store_s1                = 1'b1;
     store_data_s1           = 32'h13572468;
     store_strobe_s1         = 4'b1111;
@@ -928,7 +928,7 @@ module rvx_core_bus_controller_tb #(
 
     reset_controller();
     program_counter_31_1_s0 = 31'h00000a00;
-    target_address_31_2_s1  = 30'h200000c0;
+    target_address_s1       = 32'h80000300;
     store_s1                = 1'b1;
     store_data_s1           = 32'h2468ace0;
     store_strobe_s1         = 4'b1111;
@@ -1428,7 +1428,7 @@ module rvx_core_bus_controller_tb #(
 
     reset_controller();
     program_counter_31_1_s0 = 31'h00000280;
-    target_address_31_2_s1  = 30'h00000180;
+    target_address_s1       = 32'h00000600;
     store_s1                = 1'b1;
     store_data_s1           = 32'hA5A55A5A;
     store_strobe_s1         = 4'b0101;
@@ -1479,7 +1479,7 @@ module rvx_core_bus_controller_tb #(
 
     reset_controller();
     program_counter_31_1_s0 = 31'h00000380;
-    target_address_31_2_s1  = 30'h00000200;
+    target_address_s1       = 32'h00000800;
     store_s1                = 1'b1;
     store_data_s1           = 32'hDEADBEEF;
     store_strobe_s1         = 4'b1010;
@@ -1506,7 +1506,7 @@ module rvx_core_bus_controller_tb #(
     ibus_rresponse          = 1'b0;
     ibus_rdata              = 32'h00000000;
     program_counter_31_1_s0 = 31'h00000480;
-    target_address_31_2_s1  = 30'h00000280;
+    target_address_s1       = 32'h00000a00;
     store_s1                = 1'b0;
     store_data_s1           = 32'h00000000;
     store_strobe_s1         = 4'b0000;

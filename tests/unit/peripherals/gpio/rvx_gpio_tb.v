@@ -16,9 +16,13 @@ module rvx_gpio_tb ();
   wire    [31:0] read_data1;  // For GPIO instance 1
   wire    [31:0] read_data2;  // For GPIO instance 2
   reg            read_request;
+  wire           read_response;
+  wire           read_error;
   reg     [31:0] write_data;
   reg            write_request;
   reg     [ 3:0] write_strobe;
+  wire           write_response;
+  wire           write_error;
 
   // GPIO signals
   reg     [31:0] gpio0_input;
@@ -49,11 +53,13 @@ module rvx_gpio_tb ();
       .rw_address    (rw_address),
       .read_data     (read_data0),
       .read_request  (read_request),
-      .read_response (),
+      .read_response (read_response),
+      .read_error    (read_error),
       .write_data    (write_data),
       .write_strobe  (write_strobe),
       .write_request (write_request),
-      .write_response(),
+      .write_response(write_response),
+      .write_error   (write_error),
 
       // GPIO signals
       .gpio_input        (gpio0_input),
@@ -77,10 +83,12 @@ module rvx_gpio_tb ();
       .read_data     (read_data1),
       .read_request  (read_request),
       .read_response (),
+      .read_error    (),
       .write_data    (write_data[15:0]),
       .write_strobe  (write_strobe),
       .write_request (write_request),
       .write_response(),
+      .write_error   (),
 
       // GPIO signals
       .gpio_input        (gpio1_input),
@@ -104,10 +112,12 @@ module rvx_gpio_tb ();
       .read_data     (read_data2),
       .read_request  (read_request),
       .read_response (),
+      .read_error    (),
       .write_data    (write_data[0]),
       .write_strobe  (write_strobe),
       .write_request (write_request),
       .write_response(),
+      .write_error   (),
 
       // GPIO signals
       .gpio_input        (gpio2_input),
@@ -307,6 +317,43 @@ module rvx_gpio_tb ();
     `RVX_ASSERT(gpio0_output == 32'h5A0000FF, "OUTPUT signals did not reflect SET changes (instance 0).")
     `RVX_ASSERT(gpio1_output == 16'h00FF, "OUTPUT signals did not reflect SET changes (instance 1).")
     `RVX_ASSERT(gpio2_output == 1'b1, "OUTPUT signals did not reflect SET changes (instance 2).")
+
+    $display("");
+    $display("Checking GPIO access errors...");
+    $display("------------------------------");
+
+    begin : access_errors
+      integer strobe;
+
+      @(negedge clock);
+      rw_address    = `RVX_GPIO_OUTPUT_REG_ADDR;
+      write_request = 1'b1;
+      write_data    = 32'd1;
+      write_strobe  = 4'b1111;
+      @(negedge clock);
+      `RVX_ASSERT(write_response && !write_error, "Word write failed.")
+
+      write_data = 32'd0;
+      for (strobe = 0; strobe < 15; strobe = strobe + 1) begin
+        write_strobe = strobe[3:0];
+        @(negedge clock);
+        `RVX_ASSERT(write_response && write_error, "Invalid write strobe did not fault.")
+      end
+
+      write_request = 1'b0;
+      write_strobe  = 4'b0000;
+      read_request  = 1'b1;
+      rw_address    = `RVX_GPIO_OUTPUT_REG_ADDR + 5'd2;
+      @(negedge clock);
+      `RVX_ASSERT(read_response && read_error, "Non-word-aligned read did not fault.")
+      `RVX_ASSERT(!write_response && !write_error, "Unexpected idle write response or error.")
+
+      rw_address = `RVX_GPIO_OUTPUT_REG_ADDR;
+      @(negedge clock);
+      `RVX_ASSERT(read_response && !read_error, "Word-aligned read failed.")
+      `RVX_ASSERT(read_data0 == 32'd1, "Rejected write changed the OUTPUT register.")
+      read_request = 1'b0;
+    end
 
     $display("");
     $display("Testbench result:");

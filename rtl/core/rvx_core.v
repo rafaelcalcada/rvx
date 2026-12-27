@@ -182,7 +182,7 @@ module rvx_core #(
       .store_data_s1          (store_data_s1),
       .store_strobe_s1        (store_strobe_s1),
       .take_trap_s1           (take_trap_s1),
-      .target_address_31_2_s1 (target_address_s1[31:2]),
+      .target_address_s1      (target_address_s1),
       .execution_stall_s2     (execution_stall_s2),
 
       // Outputs

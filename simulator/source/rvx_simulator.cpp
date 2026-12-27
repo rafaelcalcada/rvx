@@ -96,6 +96,8 @@ int main(int argc, char *argv[])
   auto &write_request = simulator->rootp->rvx_simulator__DOT__rvx_instance__DOT__dbus_controller_wrequest;
   auto &write_data = simulator->rootp->rvx_simulator__DOT__rvx_instance__DOT__dbus_controller_wdata;
   auto &ram_size_in_bytes = simulator->rootp->rvx_simulator__DOT__RAM_SIZE_IN_BYTES;
+  auto &uart_valid_write_request =
+      simulator->rootp->rvx_simulator__DOT__rvx_instance__DOT__rvx_uart0__DOT__valid_write_request;
   auto &uart_tx_bit_counter = simulator->rootp->rvx_simulator__DOT__rvx_instance__DOT__rvx_uart0__DOT__tx_bit_counter;
 
   // Handful lambdas
@@ -198,7 +200,7 @@ int main(int argc, char *argv[])
       cycle_count++;
 
     // Output UART TX characters to console
-    if (simulator->clock && rw_address == 0x40000000 && write_request && uart_tx_bit_counter == 0)
+    if (simulator->clock && rw_address == 0x40000000 && uart_valid_write_request && uart_tx_bit_counter == 0)
     {
       std::cout << (char)write_data;
     }

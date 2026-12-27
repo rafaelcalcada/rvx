@@ -14,12 +14,13 @@ module rvx_plic_tb ();
   reg     [25:0] rw_address;
   wire    [31:0] read_data;
   reg            read_request;
-  // verilator lint_off UNUSEDSIGNAL
   wire           read_response;
-  // verilator lint_on UNUSEDSIGNAL
+  wire           read_error;
   reg     [31:0] write_data;
   reg            write_request;
   reg     [ 3:0] write_strobe;
+  wire           write_response;
+  wire           write_error;
 
   // Interrupt request lines
   reg     [15:0] plic_sources;
@@ -40,10 +41,12 @@ module rvx_plic_tb ();
       .read_data     (read_data),
       .read_request  (read_request),
       .read_response (read_response),
+      .read_error    (read_error),
       .write_data    (write_data),
       .write_strobe  (write_strobe),
       .write_request (write_request),
-      .write_response(),
+      .write_response(write_response),
+      .write_error   (write_error),
 
       // Interrupt request lines
       .plic_sources(plic_sources),
@@ -373,6 +376,43 @@ module rvx_plic_tb ();
     write_plic_register(`RVX_PLIC_THRESHOLD_REG_ADDR, 32'h00000000);
     #(CLOCK_PERIOD);
     `RVX_ASSERT(plic_irq == 1'b0, "plic_irq not deasserted after the claim.")
+
+    $display("");
+    $display("Checking PLIC access errors...");
+    $display("-------------------------------");
+
+    begin : access_errors
+      integer strobe;
+
+      @(negedge clock);
+      rw_address    = `RVX_PLIC_THRESHOLD_REG_ADDR;
+      write_request = 1'b1;
+      write_data    = 32'd1;
+      write_strobe  = 4'b1111;
+      @(negedge clock);
+      `RVX_ASSERT(write_response && !write_error, "Word write failed.")
+
+      write_data = 32'd0;
+      for (strobe = 0; strobe < 15; strobe = strobe + 1) begin
+        write_strobe = strobe[3:0];
+        @(negedge clock);
+        `RVX_ASSERT(write_response && write_error, "Invalid write strobe did not fault.")
+      end
+
+      write_request = 1'b0;
+      write_strobe  = 4'b0000;
+      read_request  = 1'b1;
+      rw_address    = `RVX_PLIC_THRESHOLD_REG_ADDR + 26'd2;
+      @(negedge clock);
+      `RVX_ASSERT(read_response && read_error, "Non-word-aligned read did not fault.")
+      `RVX_ASSERT(!write_response && !write_error, "Unexpected idle write response or error.")
+
+      rw_address = `RVX_PLIC_THRESHOLD_REG_ADDR;
+      @(negedge clock);
+      `RVX_ASSERT(read_response && !read_error, "Word-aligned read failed.")
+      `RVX_ASSERT(read_data == 32'd1, "Rejected write changed the THRESHOLD register.")
+      read_request = 1'b0;
+    end
 
     $display("");
     $display("Testbench result:");
