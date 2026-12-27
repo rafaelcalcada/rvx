@@ -6,8 +6,12 @@
 // The simulator supplies 2 MiB of RAM starting at 0x1000.
 #define RAM_START 0x00001000U
 #define RAM_END 0x00201000U
+// The boot ROM holds 512 bytes but its instruction bus region spans 4 KiB.
+#define ROM_END 0x00000200U
 #define MSIP_ADDR 0x40006000
 #define MSIP (*(volatile uint32_t *)MSIP_ADDR)
+#define UART_TX_ADDR 0x40000000U
+#define GPIO_OUTPUT_ADDR 0x40002008U
 #define MSTATUS_MIE (1U << 3)
 #define MSTATUS_MPIE (1U << 7)
 #define MSTATUS_MPP (3U << 11)
@@ -148,6 +152,20 @@ static void valid_boundary(RvxTestSuite *suite)
   RVX_TEST_ASSERT_EQ(suite, trap_count, 0U);
 }
 
+static void peripheral_accesses(RvxTestSuite *suite)
+{
+  TEST_STORE("sb", UART_TX_ADDR, true);
+  TEST_STORE("sb", GPIO_OUTPUT_ADDR, true);
+  TEST_STORE("sh", GPIO_OUTPUT_ADDR, true);
+  TEST_STORE("sb", GPIO_OUTPUT_ADDR + 1U, true);
+  TEST_STORE("sh", GPIO_OUTPUT_ADDR + 2U, true);
+  TEST_LOAD("lbu", "%[value]", GPIO_OUTPUT_ADDR + 1U, true);
+  TEST_LOAD("lhu", "%[value]", GPIO_OUTPUT_ADDR + 2U, true);
+  TEST_STORE("sb", MSIP_ADDR + 1U, true);
+  TEST_STORE("sh", MSIP_ADDR + 2U, true);
+  TEST_LOAD("lbu", "%[value]", MSIP_ADDR + 1U, true);
+}
+
 // Normal returns reach label 1; MRET must skip it and execute label 2.
 #define EXECUTE(target_addr, initial_value, probe_addr)                                                                \
   do                                                                                                                   \
@@ -174,6 +192,13 @@ static void instruction_faults(RvxTestSuite *suite)
   begin_probe(true);
   EXECUTE(RAM_END, 0U, 0U);
   check_trap(suite, RVX_CAUSE_INSTRUCTION_ACCESS_FAULT, RAM_END, RAM_END, true);
+  RVX_TEST_ASSERT_EQ(suite, link_delta, 0U);
+  RVX_TEST_ASSERT_EQ(suite, before, 1U);
+  RVX_TEST_ASSERT_EQ(suite, after, 2U);
+
+  begin_probe(true);
+  EXECUTE(ROM_END, 0U, 0U);
+  check_trap(suite, RVX_CAUSE_INSTRUCTION_ACCESS_FAULT, ROM_END, ROM_END, true);
   RVX_TEST_ASSERT_EQ(suite, link_delta, 0U);
   RVX_TEST_ASSERT_EQ(suite, before, 1U);
   RVX_TEST_ASSERT_EQ(suite, after, 2U);
@@ -289,6 +314,7 @@ static const RvxTestCase test_cases[] = {
     {"Invalid loads preserve the destination, including x0.", loads},
     {"Invalid stores do not modify RAM or adjacent peripherals.", stores},
     {"Valid accesses at the RAM boundary succeed.", valid_boundary},
+    {"Unsupported peripheral accesses complete with an access fault.", peripheral_accesses},
     {"Instruction faults after a jump and at the executable boundary.", instruction_faults},
 #ifdef __riscv_compressed
     {"Split 32-bit instructions distinguish the faulting half from the instruction PC.", split_instruction_faults},

@@ -14,10 +14,12 @@ module rvx_plic (
     output reg  [31:0] read_data,
     input  wire        read_request,
     output reg         read_response,
+    output reg         read_error,
     input  wire [31:0] write_data,
     input  wire [ 3:0] write_strobe,
     input  wire        write_request,
     output reg         write_response,
+    output reg         write_error,
 
     // Level-sensitive interrupt request lines for source IDs 1-16, mapped from plic_sources[0:15]
     input wire [15:0] plic_sources,
@@ -72,6 +74,7 @@ module rvx_plic (
   // ---------------------------------------------------------------------------
 
   always @(posedge clock) begin
+    read_error <= reset_n && read_request && rw_address[1:0] != 2'b00;
     if (!reset_n || !read_request) begin
       read_response <= 1'b0;
       read_data     <= 32'h00000000;
@@ -94,19 +97,18 @@ module rvx_plic (
   // Register write logic
   // ---------------------------------------------------------------------------
 
-  wire    valid_write_strobe = (write_strobe == 4'b1111 || write_strobe == 4'b0011 || write_strobe == 4'b0001);
-  wire    valid_write_request = write_request == 1'b1 && valid_write_strobe;
+  wire    valid_write_request = write_request && rw_address[1:0] == 2'b00 && write_strobe == 4'b1111;
 
   integer j;
   always @(posedge clock) begin
+    write_response <= reset_n && write_request;
+    write_error    <= reset_n && write_request && !valid_write_request;
     if (!reset_n) begin
-      write_response <= 1'b0;
       for (j = 1; j <= 16; j = j + 1) priority_regs[j] <= 4'd0;
       enable_reg    <= 16'h0000;
       threshold_reg <= 4'd0;
     end
     else if (valid_write_request == 1'b1) begin
-      write_response <= 1'b1;
       if (is_valid_priority_reg) priority_regs[priority_reg_index[4:0]] <= write_data[3:0];
       else begin
         case (rw_address)
@@ -116,7 +118,6 @@ module rvx_plic (
         endcase
       end
     end
-    else write_response <= 1'b0;
   end
 
   // Gateway, claim, and completion logic

@@ -17,7 +17,8 @@ module rvx_bootloader_rom #(
     input  wire [31:0] address,
     output reg  [31:0] rdata,
     input  wire        rrequest,
-    output reg         rresponse
+    output reg         rresponse,
+    output reg         rerror
 
 );
 
@@ -129,8 +130,8 @@ module rvx_bootloader_rom #(
   end
 
   always @(posedge clock) begin
-    if (!reset_n | invalid_address) rresponse <= 1'b0;
-    else rresponse <= rrequest;
+    rresponse <= reset_n && rrequest;
+    rerror <= reset_n && rrequest && invalid_address;
   end
 
 endmodule

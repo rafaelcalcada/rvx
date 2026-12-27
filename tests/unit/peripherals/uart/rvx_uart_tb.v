@@ -14,9 +14,13 @@ module rvx_uart_tb ();
   reg     [ 4:0] rw_address;
   wire    [31:0] read_data;
   reg            read_request;
+  wire           read_response;
+  wire           read_error;
   reg     [31:0] write_data;
   reg            write_request;
   reg     [ 3:0] write_strobe;
+  wire           write_response;
+  wire           write_error;
 
   // UART signals
   wire           uart_tx;
@@ -39,11 +43,13 @@ module rvx_uart_tb ();
       .rw_address    (rw_address),
       .read_data     (read_data),
       .read_request  (read_request),
-      .read_response (),
+      .read_response (read_response),
+      .read_error    (read_error),
       .write_data    (write_data),
       .write_strobe  (write_strobe),
       .write_request (write_request),
-      .write_response(),
+      .write_response(write_response),
+      .write_error   (write_error),
 
       // UART signals
       .uart_tx (uart_tx),  // Loopback for testbench
@@ -299,6 +305,43 @@ module rvx_uart_tb ();
     // Read back
     read_uart_register(`RVX_UART_READ_REG_ADDR);
     `RVX_ASSERT(read_data === 32'h000000c3, "READ register does not contain the expected byte (0xc3).")
+
+    $display("");
+    $display("Checking UART access errors...");
+    $display("-------------------------------");
+
+    begin : access_errors
+      integer strobe;
+
+      @(negedge clock);
+      rw_address    = `RVX_UART_BAUD_REG_ADDR;
+      write_request = 1'b1;
+      write_data    = 32'd1;
+      write_strobe  = 4'b1111;
+      @(negedge clock);
+      `RVX_ASSERT(write_response && !write_error, "Word write failed.")
+
+      write_data = 32'd0;
+      for (strobe = 0; strobe < 15; strobe = strobe + 1) begin
+        write_strobe = strobe[3:0];
+        @(negedge clock);
+        `RVX_ASSERT(write_response && write_error, "Invalid write strobe did not fault.")
+      end
+
+      write_request = 1'b0;
+      write_strobe  = 4'b0000;
+      read_request  = 1'b1;
+      rw_address    = `RVX_UART_BAUD_REG_ADDR + 5'd2;
+      @(negedge clock);
+      `RVX_ASSERT(read_response && read_error, "Non-word-aligned read did not fault.")
+      `RVX_ASSERT(!write_response && !write_error, "Unexpected idle write response or error.")
+
+      rw_address = `RVX_UART_BAUD_REG_ADDR;
+      @(negedge clock);
+      `RVX_ASSERT(read_response && !read_error, "Word-aligned read failed.")
+      `RVX_ASSERT(read_data == 32'd1, "Rejected write changed the BAUD register.")
+      read_request = 1'b0;
+    end
 
     $display("");
     $display("Testbench result:");
