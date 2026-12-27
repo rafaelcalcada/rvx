@@ -26,7 +26,7 @@
           "/workspaces/rvx/rtl/peripherals/",
           "/workspaces/rvx/rtl/memory/",
           "/workspaces/rvx/rtl/interconnect/",
-          "/workspaces/rvx/tests/testbenches/"
+          "/workspaces/rvx/tests/unit/"
         ],
         "verilog.linting.verilator.arguments": "-Wall --timing",
         "verilog.formatting.verilogHDL.formatter": "verible-verilog-format",

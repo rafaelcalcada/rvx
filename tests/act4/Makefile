@@ -17,7 +17,7 @@ empty :=
 space := $(empty) $(empty)
 comma := ,
 EXTENSION_LIST := $(subst $(comma),$(space),$(strip $(EXTENSIONS)))
-RV32_CONFIG ?= $(abspath rvx-act-config/rv32i/test_config.yaml)
+RV32_CONFIG ?= $(abspath rv32i/test_config.yaml)
 RV32E_ACT_WORKDIR ?= work/E-Zmmul
 
 ACT_WORKDIR ?= work/$(if $(EXTENSION_LIST),$(subst $(space),-,$(EXTENSION_LIST)),all)
@@ -63,7 +63,7 @@ test-zca:
 	$(MAKE) EXTENSIONS=Zca run
 
 test-e: check-act4
-	python3 rvx-act-config/rv32e/prepare_rv32e_config.py "$(OUTPUT_DIR)/act-rv32e"
+	python3 rv32e/prepare_rv32e_config.py "$(OUTPUT_DIR)/act-rv32e"
 	$(MAKE) -C $(SIMULATOR_DIR) -j$(nproc) ENABLE_E=ON
 	$(MAKE) -C "$(ACT_DIR)" \
 		--eval='.PHONY: rvx-e-elfs' \
@@ -71,8 +71,8 @@ test-e: check-act4
 		rvx-e-elfs \
 		EXTENSIONS=E,Zmmul WORKDIR="$(RV32E_ACT_WORKDIR)" \
 		RVX_E_CONFIG="$(abspath $(OUTPUT_DIR)/act-rv32e/test_config.yaml)" \
-		RVX_E_OVERLAY="$(abspath rvx-act-config/rv32e/arch_overlay)" \
-		RVX_E_BUILDER="$(abspath rvx-act-config/rv32e/build_tests.py)" \
+		RVX_E_OVERLAY="$(abspath rv32e/arch_overlay)" \
+		RVX_E_BUILDER="$(abspath rv32e/build_tests.py)" \
 		RVX_E_MANIFEST="$(abspath $(OUTPUT_DIR)/act-rv32e/elfs.txt)"
 	python3 run_tests.py \
 		--simulator "$(SIMULATOR)" \

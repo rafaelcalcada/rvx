@@ -2,7 +2,7 @@
 // Copyright (c) 2020-2026 RVX Project Contributors
 
 #include "rvx.h"
-#include "rvx_sdk_test_framework.h"
+#include "rvx_integration_test_framework.h"
 
 static void gpio_test_suite_set_up(RvxTestSuite *suite)
 {
@@ -95,7 +95,7 @@ static const RvxTestCase gpio_test_cases[] = {
     {"Write a value to all output pins.", gpio_test_port_write},
 };
 
-const RvxTestSuiteDescriptor rvx_sdk_gpio_test_suite = {
+const RvxTestSuiteDescriptor rvx_integration_gpio_test_suite = {
     .name = "RVX SDK - GPIO tests",
     .test_cases = gpio_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(gpio_test_cases),

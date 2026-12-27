@@ -2,7 +2,7 @@
 // Copyright (c) 2020-2026 RVX Project Contributors
 
 #include "rvx.h"
-#include "rvx_sdk_test_framework.h"
+#include "rvx_integration_test_framework.h"
 
 #define RVX_MSIP_REGISTER (*(volatile uint32_t *)0x40006000U)
 #define RVX_MSIP_UPPER_BYTE (*(volatile uint8_t *)0x40006001U)
@@ -137,7 +137,7 @@ static const RvxTestCase software_irq_test_cases[] = {
     {"External, software, and timer interrupts are serviced in priority order.", software_irq_test_priority},
 };
 
-const RvxTestSuiteDescriptor rvx_sdk_software_irq_test_suite = {
+const RvxTestSuiteDescriptor rvx_integration_software_irq_test_suite = {
     .name = "RVX SDK - Machine software interrupt tests",
     .test_cases = software_irq_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(software_irq_test_cases),

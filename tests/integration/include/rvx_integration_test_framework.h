@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2020-2026 RVX Project Contributors
 
-#ifndef RVX_SDK_TEST_FRAMEWORK_H
-#define RVX_SDK_TEST_FRAMEWORK_H
+#ifndef RVX_INTEGRATION_TEST_FRAMEWORK_H
+#define RVX_INTEGRATION_TEST_FRAMEWORK_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -64,7 +64,7 @@ struct RvxTestSuite
     rvx_test_assert_eq((suite), actual_value, expected_value, STRINGIFY(actual), STRINGIFY(expected), __LINE__);       \
   } while (0)
 
-/// @name RVX SDK Test Utility Functions
+/// @name RVX Integration Test Utility Functions
 /// @{
 bool rvx_test_run_suite(const RvxTestSuiteDescriptor *descriptor);
 bool rvx_test_run_suites(const RvxTestSuiteDescriptor *const descriptors[], size_t descriptor_count);

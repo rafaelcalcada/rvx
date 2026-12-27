@@ -2,7 +2,7 @@
 // Copyright (c) 2020-2026 RVX Project Contributors
 
 #include "rvx.h"
-#include "rvx_sdk_test_framework.h"
+#include "rvx_integration_test_framework.h"
 
 #define RVX_UART_TIMEOUT_ITERATIONS 100000U
 
@@ -256,7 +256,7 @@ static const RvxTestCase uart_test_cases[] = {
     {"Send and receive bytes using interrupts.", uart_test_interrupt_transfer},
 };
 
-const RvxTestSuiteDescriptor rvx_sdk_uart_test_suite = {
+const RvxTestSuiteDescriptor rvx_integration_uart_test_suite = {
     .name = "RVX SDK - UART tests",
     .test_cases = uart_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(uart_test_cases),
