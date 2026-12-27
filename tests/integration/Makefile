@@ -7,7 +7,7 @@ QUIET = $(if $(findstring s,$(MAKEFLAGS)),--log-level=NOTICE, )
 .PHONY: all tests run clean clean-all simulator \
 	tests-rv32i tests-rv32e simulator-rv32i simulator-rv32e run-rv32i run-rv32e
 
-# The path below assumes this Makefile will be run from tests/sdk/
+# The path below assumes this Makefile will be run from tests/integration/
 RVX_SIMULATOR_PATH = ../../simulator/
 
 all: run
@@ -22,8 +22,8 @@ tests-rv32i tests-rv32e: tests-%:
 run: run-rv32i run-rv32e
 
 run-rv32i run-rv32e: run-%: tests-% simulator-%
-	@echo "Running RVX SDK tests for $*..."
-	build/simulator-$*/rvx_simulator build/$*/rvx_sdk_tests.mem --max-cycles=10000000
+	@echo "Running RVX integration tests for $*..."
+	build/simulator-$*/rvx_simulator build/$*/rvx_integration_tests.mem --max-cycles=10000000
 
 simulator: simulator-rv32i simulator-rv32e
 
@@ -34,6 +34,6 @@ simulator-rv32i simulator-rv32e: simulator-%:
 
 clean:
 	rm -rf build
-	@echo "RVX SDK test artifacts removed."
+	@echo "RVX integration test artifacts removed."
 
 clean-all: clean

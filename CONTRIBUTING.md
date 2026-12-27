@@ -87,12 +87,14 @@ To run the complete test suite, execute the following command from the repositor
 make -C tests
 ```
 
-The test suite includes hardware testbenches, RISC-V ISA tests, SDK tests, and a quick CoreMark run.
+The test suite includes hardware unit tests, ACT4 architectural tests, integration tests, and a quick CoreMark run.
+
+Run a single suite with `make -C tests unit`, `make -C tests act4`, `make -C tests integration`, or `make -C tests coremark`.
 
 Individual testbenches can also be run separately. For example, to run the GPIO testbench:
 
 ```bash
-make -C tests/testbenches/gpio
+make -C tests/unit/gpio
 ```
 
 When modifying hardware, test relevant configurations, boundary conditions, and corner cases. Include regression tests for bug fixes whenever practical.

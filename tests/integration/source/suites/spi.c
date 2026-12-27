@@ -2,7 +2,7 @@
 // Copyright (c) 2020-2026 RVX Project Contributors
 
 #include "rvx.h"
-#include "rvx_sdk_test_framework.h"
+#include "rvx_integration_test_framework.h"
 
 static void transfer_test(RvxTestSuite *suite, RvxSpi *spi);
 
@@ -153,7 +153,7 @@ static const RvxTestCase spi_test_cases[] = {
     {"Transfer with subordinate 0 in MODE 3.", spi_test_subordinate_zero_mode_three},
 };
 
-const RvxTestSuiteDescriptor rvx_sdk_spi_test_suite = {
+const RvxTestSuiteDescriptor rvx_integration_spi_test_suite = {
     .name = "RVX SDK - SPI tests",
     .test_cases = spi_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(spi_test_cases),

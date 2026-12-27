@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2020-2026 RVX Project Contributors
 
-#include "rvx_sdk_test_framework.h"
+#include "rvx_integration_test_framework.h"
 
 static void rvx_test_print_unsigned(unsigned int value)
 {

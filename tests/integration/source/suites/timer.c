@@ -2,7 +2,7 @@
 // Copyright (c) 2020-2026 RVX Project Contributors
 
 #include "rvx.h"
-#include "rvx_sdk_test_framework.h"
+#include "rvx_integration_test_framework.h"
 
 #define RVX_TIMER_DELAY_ITERATIONS 100
 
@@ -91,7 +91,7 @@ static const RvxTestCase timer_test_cases[] = {
     {"The timer compare interrupt is delivered.", timer_test_interrupt},
 };
 
-const RvxTestSuiteDescriptor rvx_sdk_timer_test_suite = {
+const RvxTestSuiteDescriptor rvx_integration_timer_test_suite = {
     .name = "RVX SDK - Timer tests",
     .test_cases = timer_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(timer_test_cases),

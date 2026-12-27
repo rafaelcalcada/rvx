@@ -2,7 +2,7 @@
 // Copyright (c) 2020-2026 RVX Project Contributors
 
 #include "rvx.h"
-#include "rvx_sdk_test_framework.h"
+#include "rvx_integration_test_framework.h"
 
 static void i2c_test_frequency_configuration(RvxTestSuite *suite)
 {
@@ -37,7 +37,7 @@ static const RvxTestCase i2c_test_cases[] = {
     {"Configure the I2C clock frequency.", i2c_test_frequency_configuration},
 };
 
-const RvxTestSuiteDescriptor rvx_sdk_i2c_test_suite = {
+const RvxTestSuiteDescriptor rvx_integration_i2c_test_suite = {
     .name = "RVX SDK - I2C tests",
     .test_cases = i2c_test_cases,
     .test_case_count = RVX_ARRAY_SIZE(i2c_test_cases),
