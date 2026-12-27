@@ -11,6 +11,7 @@ extern const RvxTestSuiteDescriptor rvx_integration_spi_test_suite;
 extern const RvxTestSuiteDescriptor rvx_integration_timer_test_suite;
 extern const RvxTestSuiteDescriptor rvx_integration_software_irq_test_suite;
 extern const RvxTestSuiteDescriptor rvx_integration_access_fault_test_suite;
+extern const RvxTestSuiteDescriptor rvx_integration_trap_priority_test_suite;
 
 static const RvxTestSuiteDescriptor *const rvx_integration_test_suites[] = {
     &rvx_integration_uart_test_suite,
@@ -20,6 +21,7 @@ static const RvxTestSuiteDescriptor *const rvx_integration_test_suites[] = {
     &rvx_integration_timer_test_suite,
     &rvx_integration_software_irq_test_suite,
     &rvx_integration_access_fault_test_suite,
+    &rvx_integration_trap_priority_test_suite,
 };
 
 static const size_t rvx_integration_test_suite_count = RVX_ARRAY_SIZE(rvx_integration_test_suites);

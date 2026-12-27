@@ -33,6 +33,7 @@ set(RVX_INTEGRATION_TEST_SOURCES
   source/suites/timer.c
   source/suites/software_irq.c
   source/suites/access_fault.c
+  source/suites/trap_priority.c
 )
 
 add_executable(${APP_NAME} ${RVX_INTEGRATION_TEST_SOURCES})
