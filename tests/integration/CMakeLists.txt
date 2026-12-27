@@ -12,10 +12,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # RVX SDK setup
 
+option(RVX_ENABLE_C_EXTENSION "Build integration tests with the C extension" OFF)
 option(RVX_ENABLE_E_EXTENSION "Build integration tests for RV32E" OFF)
 set(RVX_RAM_SIZE_IN_BYTES 65536)
 set(RVX_MIN_FREE_SPACE_IN_BYTES 2048)
-set(RVX_ENABLE_C_EXTENSION FALSE)
 set(RVX_ENABLE_M_EXTENSION FALSE)
 set(RVX_ENABLE_ZMMUL_EXTENSION FALSE)
 set(RVX_DIR "../../sdk")
@@ -32,6 +32,7 @@ set(RVX_INTEGRATION_TEST_SOURCES
   source/suites/spi.c
   source/suites/timer.c
   source/suites/software_irq.c
+  source/suites/access_fault.c
 )
 
 add_executable(${APP_NAME} ${RVX_INTEGRATION_TEST_SOURCES})
