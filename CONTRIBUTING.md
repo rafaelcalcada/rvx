@@ -51,7 +51,7 @@ git submodule update --init --recursive
 
 1. Create a new branch from an up-to-date `main` branch.
 2. Implement your changes following the [RVX Coding Standards](CODING_STANDARDS.md).
-3. Add or update tests and documentation as needed.
+3. Add or update tests and documentation as needed. See [Building the RVX documentation](docs/README.md) for SDK reference generation and local preview commands.
 4. Format and lint the modified source files and run the test suite.
 5. Commit your changes and push your branch to your fork.
 6. Open a pull request against the `main` branch of the RVX repository.

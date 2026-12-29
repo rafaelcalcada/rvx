@@ -1,4 +1,5 @@
 site_name: RVX Documentation
+site_url: https://rafaelcalcada.github.io/rvx/
 site_author: Rafael Calcada
 site_description: Open-Source RISC-V microcontroller IP for FPGA and ASIC designs
 repo_url: https://github.com/rafaelcalcada/rvx
@@ -36,7 +37,18 @@ theme:
     favicon: images/rvx_compact.png
     highlightjs: true
     palette:
-      primary: white
+      - media: "(prefers-color-scheme: light)"
+        scheme: default
+        primary: white
+        toggle:
+          icon: material/weather-night
+          name: Switch to dark mode
+      - media: "(prefers-color-scheme: dark)"
+        scheme: slate
+        primary: white
+        toggle:
+          icon: material/weather-sunny
+          name: Switch to light mode
     features:
         - navigation.top
         - navigation.indexes
@@ -58,3 +70,4 @@ nav:
     - Integration Guide: 'integration-guide.md'
     - Developer Guide: 'developer-guide.md'
     - Hardware Reference: 'hardware-reference.md'
+    - RVX SDK Reference: 'sdk/reference/index.md'

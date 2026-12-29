@@ -216,7 +216,7 @@ Now that you have built your first RVX application and generated the boot images
 
 The [Integration Guide](integration-guide.md) demonstrates how to integrate RVX into an FPGA design, load the application using the generated boot images, and receive the *Hello World* message on your computer through the UART interface.
 
-You can also use this project as a starting point for your own applications and explore the [RVX examples][5] to learn how to work with other peripherals and features.
+Explore the [RVX examples][5] to see other peripherals in use. The [RVX SDK Reference](sdk/reference/index.md) describes the available functions and [how the SDK builds and starts an application](sdk/architecture.md).
 
 </br>
 

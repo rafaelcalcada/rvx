@@ -1,0 +1,21 @@
+# Run from the repository root. The XML index includes undocumented declarations.
+PROJECT_NAME           = "RVX SDK"
+OUTPUT_DIRECTORY       = docs/build/doxygen
+INPUT                  = sdk/include sdk/source
+FILE_PATTERNS          = *.h *.c
+RECURSIVE              = YES
+OPTIMIZE_OUTPUT_FOR_C  = YES
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = __riscv_xlen=32 "__attribute__(x)=" RVX_ALIGNED= RVX_WEAK= RVX_NAKED= \
+                         "RVX_ALIAS(x)=" "RVX_WEAK_ALIAS(x)="
+GENERATE_HTML          = NO
+GENERATE_LATEX         = NO
+GENERATE_XML           = YES
+XML_OUTPUT             = xml
+XML_PROGRAMLISTING     = NO
+QUIET                  = YES
+WARN_AS_ERROR          = FAIL_ON_WARNINGS

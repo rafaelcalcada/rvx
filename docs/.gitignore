@@ -1,2 +1,5 @@
-.cache
-site
+.cache/
+site/
+build/
+source/sdk/reference/
+__pycache__/

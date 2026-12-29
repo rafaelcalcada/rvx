@@ -1,0 +1,80 @@
+# {{ function.name }}()
+
+[{{ function.module | literal }}](index.md#{{ function.module | anchor }})
+
+## Description
+
+{{ [function.brief, function.description] | select | join('\n\n') }}
+
+## Header
+
+```c
+#include <{{ function.header }}>
+```
+
+## Syntax
+
+```c
+{% if function.signature | length > 76 %}
+{{ function.signature | replace('(', '(\n    ', 1) | replace(', ', ',\n    ') }};
+{% else %}
+{{ function.signature }};
+{% endif %}
+```
+{% if function.parameters %}
+
+## Parameters
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+{% for param in function.parameters %}
+{% set label = '`' ~ param.name ~ '`' if param.name else '—' %}
+{% set direction = {'out': ' (out)', 'inout': ' (in/out)'}.get(param.direction, '') %}
+| {{ label }}{{ direction }} | `{{ param.type }}` | {{ param.description | cell }} |
+{% endfor %}
+{% endif %}
+
+## Returns
+
+{% if function.return_type == "void" %}
+Nothing.
+{% else %}
+`{{ function.return_type }}`{{ ' — ' ~ function.returns if function.returns else '' }}
+{% if function.values %}
+
+{% for value, description in function.values.items() %}
+- `{{ value }}` — {{ description }}
+{% endfor %}
+{% endif %}
+{% endif %}
+{% if function.examples %}
+
+## Example{{ 's' if function.examples | length > 1 else '' }}
+{% for example in function.examples %}
+
+```c
+{{ example }}
+```
+{% endfor %}
+{% endif %}
+{% for kind, title in [('pre', 'Preconditions'), ('post', 'Postconditions'), ('note', 'Notes')] %}
+{% if function.sections.get(kind) %}
+
+## {{ title }}
+
+{{ function.sections[kind] | join('\n\n') }}
+{% endif %}
+{% endfor %}
+{% for warning in function.sections.get('warning', []) %}
+
+!!! warning
+    {{ warning | indent(4) }}
+{% endfor %}
+{% if function.see_also %}
+
+## See Also
+
+{% for name in function.see_also %}
+- [{{ name }}()]({{ name }}.md)
+{% endfor %}
+{% endif %}

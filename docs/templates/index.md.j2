@@ -1,0 +1,26 @@
+---
+hide:
+  - toc
+---
+
+# RVX SDK Reference
+
+Include `rvx.h` to configure the processor and use the peripheral drivers shown in the examples.
+
+[SDK Architecture](../architecture.md) · [Developer Guide](../../developer-guide.md)
+
+<div class="grid rvx-reference" markdown="block">
+{% for module, functions in functions | groupby('module') %}
+
+<div class="card" markdown="block">
+
+## {{ module | literal }} { #{{ module | anchor }} }
+
+{% for function in functions %}
+- [{{ function.name }}()]({{ function.name }}.md)
+{% endfor %}
+
+</div>
+{% endfor %}
+
+</div>

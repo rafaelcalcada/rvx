@@ -20,3 +20,45 @@
   font-size: 1.2em;
   font-weight: 600;
 }
+
+[data-md-color-scheme="slate"] .md-header,
+[data-md-color-scheme="slate"] .md-tabs {
+  background: linear-gradient(to left, #35282e, #202842);
+}
+
+/* Let short categories follow long ones without a full row of empty space. */
+.md-typeset .grid.rvx-reference {
+  display: block;
+  columns: 14rem 3;
+  column-gap: .6rem;
+}
+
+.md-typeset .rvx-reference > .card {
+  break-inside: avoid;
+  margin-bottom: .6rem;
+}
+
+.md-typeset .rvx-reference h2 {
+  font-size: 1.2em;
+  margin-bottom: .4em;
+}
+
+.md-typeset .rvx-reference ul {
+  margin: 0;
+  list-style: none;
+}
+
+.md-typeset .rvx-reference ul li {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .rvx-reference li a {
+  display: block;
+  padding: .08em 0;
+  text-decoration: none;
+}
+
+.md-typeset .rvx-reference li a:hover {
+  text-decoration: underline;
+}
