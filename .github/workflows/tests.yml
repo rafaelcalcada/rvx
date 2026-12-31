@@ -26,6 +26,8 @@ jobs:
           context: .devcontainer
           load: true
           tags: rvx-ci:local
+          build-args: |
+            VCS_REF=${{ github.sha }}
           cache-from: type=gha,scope=rvx-ci
           cache-to: type=gha,scope=rvx-ci,mode=max
 

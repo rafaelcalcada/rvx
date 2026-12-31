@@ -23,6 +23,7 @@ WORKDIR /home/rvx
 
 # Set environment variables for ACT and uv.
 ENV ACT_DIR="/home/rvx/riscv-arch-test" \
+    HOME="/home/rvx" \
     UV_NO_DEV=1 \
     PATH="/home/rvx/.local/bin:${PATH}"
 
