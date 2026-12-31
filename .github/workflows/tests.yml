@@ -7,22 +7,32 @@ on:
   pull_request:
 
 jobs:
-  run-tests:
+  rvx-tests:
     runs-on: ubuntu-latest
-
-    container:
-      image: rafaelcalcada/rvx:latest
-      options: --user root
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: true
+          persist-credentials: false
 
-      - name: Build and run tests
-        working-directory: tests
-        env:
-          HOME: /home/rvx
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build CI image
+        uses: docker/build-push-action@v6
+        with:
+          context: .devcontainer
+          load: true
+          tags: rvx-ci:local
+          cache-from: type=gha,scope=rvx-ci
+          cache-to: type=gha,scope=rvx-ci,mode=max
+
+      - name: Run Tests
         run: |
-          make
+          docker run --rm --user root \
+            -e HOME=/home/rvx \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            -w "$GITHUB_WORKSPACE/tests" \
+            rvx-ci:local make

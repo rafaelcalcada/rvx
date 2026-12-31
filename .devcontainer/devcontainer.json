@@ -1,40 +1,36 @@
-// For format details, see https://aka.ms/devcontainer.json. For config options, see the
-// README at: https://github.com/devcontainers/templates/tree/main/src/docker-existing-dockerfile
 {
-  "name": "RVX (Ubuntu 24.04)",
-  "image": "rafaelcalcada/rvx:latest",
+  "name": "RVX Development Container",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
   "runArgs": [
     "--hostname",
-    "devcontainer"
+    "dev-container"
   ],
   "customizations": {
     "vscode": {
       "settings": {
-        // Editor settings
         "editor.tabSize": 2,
         "editor.detectIndentation": false,
         "editor.formatOnSave": true,
-        // Python settings
         "python.defaultInterpreterPath": "/home/rvx/.venv/bin/python",
         "python.terminal.activateEnvironment": false,
-        // Verilog settings
         "verilog.ctags.path": "/usr/local/bin/ctags",
         "verilog.linting.linter": "verilator",
         "verilog.linting.verilator.includePath": [
-          "/workspaces/rvx/rtl/",
-          "/workspaces/rvx/rtl/core/",
-          "/workspaces/rvx/rtl/peripherals/",
-          "/workspaces/rvx/rtl/memory/",
-          "/workspaces/rvx/rtl/interconnect/",
-          "/workspaces/rvx/tests/unit/"
+          "${containerWorkspaceFolder}/rtl/",
+          "${containerWorkspaceFolder}/rtl/core/",
+          "${containerWorkspaceFolder}/rtl/peripherals/",
+          "${containerWorkspaceFolder}/rtl/memory/",
+          "${containerWorkspaceFolder}/rtl/interconnect/",
+          "${containerWorkspaceFolder}/tests/unit/"
         ],
         "verilog.linting.verilator.arguments": "-Wall --timing",
         "verilog.formatting.verilogHDL.formatter": "verible-verilog-format",
         "verilog.formatting.veribleVerilogFormatter.arguments": "--flagfile=.devcontainer/.verible-format",
-        // C/C++ settings
-        "C_Cpp.clang_format_style": "file:/workspaces/rvx/.devcontainer/.clang-format",
+        "C_Cpp.clang_format_style": "file:${containerWorkspaceFolder}/.devcontainer/.clang-format",
         "C_Cpp.default.compilerPath": "/usr/local/bin/riscv32-unknown-elf-gcc",
-        // CMake settings
         "cmake.configureOnOpen": false,
         "cmake.ignoreCMakeListsMissing": true,
         "cmake.sourceDirectory": "",
